@@ -1,0 +1,196 @@
+services:
+  timescaledb:
+    image: timescale/timescaledb:2.31.2-pg16-oss
+    container_name: cryptopulse-db
+    restart: unless-stopped
+    mem_limit: 512m
+    pids_limit: 120
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cryptopulse}
+      POSTGRES_USER: ${POSTGRES_USER:-cryptopulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cryptopulse_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - cryptopulse_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cryptopulse} -d ${POSTGRES_DB:-cryptopulse}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: cryptopulse-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  engine-python:
+    build:
+      context: ./engine-python
+      dockerfile: Dockerfile
+    container_name: cryptopulse-engine
+    restart: unless-stopped
+    mem_limit: 768m
+    pids_limit: 128
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      MARKET_MODE: ${MARKET_MODE:-hybrid}
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-openrouter/free}
+      COPILOT_DEMO_DAILY_LIMIT: ${COPILOT_DEMO_DAILY_LIMIT:-15}
+      COPILOT_ALLOW_PAID_SERVER_MODELS: ${COPILOT_ALLOW_PAID_SERVER_MODELS:-false}
+      KAFKA_ENABLED: ${KAFKA_ENABLED:-false}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}
+    ports:
+      - "8001:8001"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend-java:
+    build:
+      context: ./backend-java
+      dockerfile: Dockerfile
+    container_name: cryptopulse-backend
+    restart: unless-stopped
+    mem_limit: 640m
+    pids_limit: 160
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://timescaledb:5432/${POSTGRES_DB:-cryptopulse}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-cryptopulse}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-cryptopulse_dev_password}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      CRYPTOPULSE_ENGINE_URL: http://engine-python:8001
+      CRYPTOPULSE_JWT_SECRET: ${JWT_SECRET:-cryptopulse-dev-only-change-in-production-32bytes-minimum-secret}
+      CRYPTOPULSE_CORS_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:4200,http://localhost}
+      ALERT_POLL_INTERVAL_MS: ${ALERT_POLL_INTERVAL_MS:-30000}
+      ALERT_ALLOW_LOCAL_WEBHOOKS: ${ALERT_ALLOW_LOCAL_WEBHOOKS:-false}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      RATE_LIMIT_READ_PER_MIN: ${RATE_LIMIT_READ_PER_MIN:-3000}
+      RATE_LIMIT_COMPUTE_PER_MIN: ${RATE_LIMIT_COMPUTE_PER_MIN:-15}
+      RATE_LIMIT_BACKTEST_PER_MIN: ${RATE_LIMIT_BACKTEST_PER_MIN:-30}
+      RATE_LIMIT_WRITE_PER_MIN: ${RATE_LIMIT_WRITE_PER_MIN:-45}
+      OTEL_TRACING_ENABLED: ${OTEL_TRACING_ENABLED:-false}
+      MANAGEMENT_OTLP_TRACING_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://lgtm:4318}/v1/traces
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx384m -XX:MaxMetaspaceSize=160m"
+    ports:
+      - "8080:8080"
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      engine-python:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health | grep -q UP"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: cryptopulse-frontend
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "4200:80"
+    depends_on:
+      backend-java:
+        condition: service_healthy
+
+  lgtm:
+    image: grafana/otel-lgtm:0.41.2
+    container_name: cryptopulse-lgtm
+    profiles: ["obs"]
+    mem_limit: 1200m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    ports:
+      - "3000:3000"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./infra/grafana/provisioning/dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards:ro
+
+  kafka:
+    image: apache/kafka-native:4.3.2
+    container_name: cryptopulse-kafka
+    profiles: ["streaming"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
+    ports:
+      - "9092:9092"
+
+volumes:
+  cryptopulse_pgdata:

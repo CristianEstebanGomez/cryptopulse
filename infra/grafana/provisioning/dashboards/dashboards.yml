@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: 'CryptoPulse'
+    orgId: 1
+    folder: 'CryptoPulse'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    options:
+      path: /otel-lgtm/grafana/conf/provisioning/dashboards

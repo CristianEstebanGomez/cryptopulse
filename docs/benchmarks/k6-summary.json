@@ -1,0 +1,163 @@
+{
+    "metrics": {
+        "http_req_sending": {
+            "avg": 0.053590326555760924,
+            "min": 0,
+            "med": 0,
+            "max": 41.8813,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_waiting": {
+            "p(95)": 174.61675999999997,
+            "avg": 81.22489192852736,
+            "min": 6.522,
+            "med": 32.6495,
+            "max": 4270.9881,
+            "p(90)": 148.32757999999998
+        },
+        "checks": {
+            "passes": 2128,
+            "fails": 0,
+            "value": 1
+        },
+        "vus": {
+            "value": 10,
+            "min": 0,
+            "max": 10
+        },
+        "data_received": {
+            "count": 39029355,
+            "rate": 1252657.0778499474
+        },
+        "iterations": {
+            "count": 1623,
+            "rate": 52.09059789357176
+        },
+        "http_req_duration": {
+            "avg": 83.05656444855212,
+            "min": 7.2715,
+            "med": 34.4346,
+            "max": 4276.5977,
+            "p(90)": 149.92942,
+            "p(95)": 174.92063,
+            "thresholds": {
+                "p(95)<500": false
+            }
+        },
+        "http_req_blocked": {
+            "p(90)": 0,
+            "p(95)": 0,
+            "avg": 0.05359525569932228,
+            "min": 0,
+            "med": 0,
+            "max": 8.9436
+        },
+        "rest_candles_ms": {
+            "p(90)": 59.490040000000015,
+            "p(95)": 86.34058999999979,
+            "avg": 32.65103980322006,
+            "min": 7.2715,
+            "med": 22.9981,
+            "max": 293.6243
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 83.05656444855212,
+            "min": 7.2715,
+            "med": 34.4346,
+            "max": 4276.5977,
+            "p(90)": 149.92942,
+            "p(95)": 174.92063
+        },
+        "vus_max": {
+            "value": 20,
+            "min": 20,
+            "max": 20
+        },
+        "data_sent": {
+            "count": 382868,
+            "rate": 12288.245862178703
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 1623,
+            "thresholds": {
+                "rate<0.02": false
+            },
+            "value": 0
+        },
+        "iteration_duration": {
+            "max": 4378.602,
+            "p(90)": 254.85539999999997,
+            "p(95)": 279.7007199999999,
+            "avg": 185.70582692544664,
+            "min": 107.7591,
+            "med": 136.9771
+        },
+        "http_reqs": {
+            "count": 1623,
+            "rate": 52.09059789357176
+        },
+        "http_req_tls_handshaking": {
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_connecting": {
+            "avg": 0.03968841651263092,
+            "min": 0,
+            "med": 0,
+            "max": 7.8274,
+            "p(90)": 0,
+            "p(95)": 0
+        },
+        "http_req_receiving": {
+            "p(90)": 3.3943199999999987,
+            "p(95)": 6.764019999999992,
+            "avg": 1.7780821934688844,
+            "min": 0,
+            "med": 0.5834,
+            "max": 95.3387
+        },
+        "graphql_terminal_ms": {
+            "avg": 194.64740910891098,
+            "min": 26.3052,
+            "med": 122.3922,
+            "max": 4276.5977,
+            "p(90)": 194.35734,
+            "p(95)": 270.52045999999973
+        }
+    },
+    "root_group": {
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+            "REST status 200": {
+                "name": "REST status 200",
+                "path": "::REST status 200",
+                "id": "33c3a8a271be2dfa6dd5d9a9ea478785",
+                "passes": 1118,
+                "fails": 0
+            },
+            "GraphQL status 200": {
+                "name": "GraphQL status 200",
+                "path": "::GraphQL status 200",
+                "id": "b6d5fa2c0c0d1184b3ff428ccd692756",
+                "passes": 505,
+                "fails": 0
+            },
+            "GraphQL no errors": {
+                "name": "GraphQL no errors",
+                "path": "::GraphQL no errors",
+                "id": "4e72d463b0b351f6b93c9747e7bc68e3",
+                "passes": 505,
+                "fails": 0
+            }
+        },
+        "name": ""
+    }
+}

@@ -1,0 +1,78 @@
+server:
+  port: 8080
+  shutdown: graceful
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-http-form-post-size: 512KB
+    threads:
+      max: 64
+
+spring:
+  application:
+    name: cryptopulse-backend
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cryptopulse}
+    username: ${SPRING_DATASOURCE_USERNAME:cryptopulse}
+    password: ${SPRING_DATASOURCE_PASSWORD:cryptopulse_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 1500ms
+  graphql:
+    graphiql:
+      enabled: true
+      path: /graphiql
+    path: /graphql
+
+cryptopulse:
+  engine-url: ${CRYPTOPULSE_ENGINE_URL:http://localhost:8001}
+  jwt-secret: ${CRYPTOPULSE_JWT_SECRET:cryptopulse-dev-only-change-in-production-32bytes-minimum-secret}
+  jwt-expiration-seconds: 86400
+  cors-origins: ${CRYPTOPULSE_CORS_ORIGINS:http://localhost:4200,http://localhost}
+  alerts:
+    poll-interval-ms: ${ALERT_POLL_INTERVAL_MS:30000}
+    allow-local-webhooks: ${ALERT_ALLOW_LOCAL_WEBHOOKS:false}
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    read-per-minute: ${RATE_LIMIT_READ_PER_MIN:3000}
+    compute-per-minute: ${RATE_LIMIT_COMPUTE_PER_MIN:15}
+    backtest-per-minute: ${RATE_LIMIT_BACKTEST_PER_MIN:30}
+    write-per-minute: ${RATE_LIMIT_WRITE_PER_MIN:45}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when_authorized
+  tracing:
+    enabled: ${OTEL_TRACING_ENABLED:false}
+    sampling:
+      probability: 1.0
+  otlp:
+    tracing:
+      endpoint: ${MANAGEMENT_OTLP_TRACING_ENDPOINT:http://localhost:4318/v1/traces}
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      pythonEngine:
+        sliding-window-size: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

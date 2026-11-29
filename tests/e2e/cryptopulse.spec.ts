@@ -1,0 +1,126 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
+  test('desktop terminal: charts, anomaly markers, depth curve, mode switch, and replay', async ({ page }) => {
+    const pageErrors: string[] = [];
+    const consoleErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/terminal');
+
+    await expect(page.getByText('CryptoPulse')).toBeVisible();
+    await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/Mid \d+/)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('Derivatives Telemetry')).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'IsolationForest Anomalies' })).toBeVisible({ timeout: 15000 });
+
+    // Toggle Order Book Depth Curve
+    await page.getByRole('button', { name: 'Depth Curve' }).click();
+    await expect(page.getByRole('button', { name: 'Ladder' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ladder' }).click();
+
+    // Switch oscillator to MACD and back to RSI
+    await page.getByRole('button', { name: 'MACD' }).click();
+    await page.getByRole('button', { name: 'RSI (14)' }).click();
+
+    // Switch pair & replay mode
+    await page.getByRole('button', { name: 'replay', exact: true }).click();
+    await expect(page.getByText(/\(replay\)/).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: /\+1 Bar/ }).click();
+    await expect(page.getByText('Cross-Exchange Spread')).toBeVisible();
+
+    // Verify AI Quant Copilot grounded analysis + CTA
+    const copilotPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/v1/agent/analyze') &&
+        res.request().method() === 'POST' &&
+        res.status() === 200,
+    );
+    await page.getByRole('button', { name: 'Regime & Strategy' }).click();
+    await copilotPromise;
+    await expect(page.getByRole('button', { name: 'Load in Backtest Lab' })).toBeVisible({ timeout: 15000 });
+
+    await page.screenshot({ path: 'artifacts-terminal.png', fullPage: true });
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test('backtest presets and portfolio CRUD + JWT flows', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/backtest');
+    await expect(page.getByText('Strategy Backtest Workbench')).toBeVisible();
+
+    const runBtn = page.getByRole('button', { name: 'Run Backtest' });
+    await expect(runBtn).toBeEnabled({ timeout: 15000 });
+
+    const sweepPromise = page.waitForResponse(
+      (res) =>
+        res.url().includes('/api/v1/backtests/sweep') &&
+        res.request().method() === 'POST' &&
+        res.status() === 200,
+    );
+    await page.getByRole('button', { name: 'AI Parameter Sweep (8)' }).click();
+    await sweepPromise;
+    await expect(page.getByText('Deterministic Parameter Sweep')).toBeVisible({ timeout: 15000 });
+
+    const backtestResponsePromise = page.waitForResponse(
+      (res) =>
+        res.url().endsWith('/api/v1/backtests') &&
+        res.request().method() === 'POST' &&
+        res.status() === 200,
+    );
+    await page.getByRole('button', { name: 'RSI Reversal' }).click();
+    await backtestResponsePromise;
+    await expect(page.getByText('Equity Curve & Drawdown')).toBeVisible({ timeout: 15000 });
+    await expect(runBtn).toBeVisible({ timeout: 15000 });
+    await expect(runBtn).toBeEnabled({ timeout: 15000 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'artifacts-backtest.png', fullPage: true });
+
+    await page.goto('/portfolio');
+    await expect(page.getByText('Portfolio & Price Alerts')).toBeVisible();
+    await expect(page.getByText('Open Positions')).toBeVisible({ timeout: 15000 });
+    await page.getByRole('button', { name: '1-Click Demo JWT Login' }).click();
+    await expect(page.getByText('Demo JWT Active')).toBeVisible({ timeout: 10000 });
+
+    await page.getByLabel('Alert condition').selectOption('BELOW');
+    await page.getByLabel('Alert threshold price').fill('120000');
+    await page.getByRole('button', { name: 'Create Alert' }).click();
+    await expect(page.getByText('120,000.00').first()).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText('Webhook Dispatch Channels')).toBeVisible();
+    await expect(page.getByText('Watchdog Delivery History')).toBeVisible();
+    await page.getByRole('button', { name: 'Evaluate Now' }).click();
+    await expect(page.getByText(/Triggered \d+/)).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('SIMULATED').first()).toBeVisible({ timeout: 15000 });
+    await page.screenshot({ path: 'artifacts-portfolio.png', fullPage: true });
+    await page.getByRole('button', { name: 'Delete alert' }).first().click();
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('mobile responsive 390px layout has zero horizontal overflow', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const route of ['/terminal', '/backtest', '/portfolio', '/system']) {
+      await page.goto(route);
+      await page.waitForTimeout(800);
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth + 1,
+      );
+      expect(overflow, `Horizontal overflow detected on ${route}`).toBe(false);
+    }
+    await page.goto('/terminal');
+    await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Mid [\d,.]+/).first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText('BINANCE').first()).toBeVisible({ timeout: 15000 });
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: 'artifacts-mobile.png', fullPage: true });
+  });
+});

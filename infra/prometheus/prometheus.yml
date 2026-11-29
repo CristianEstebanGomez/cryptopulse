@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 10s
+
+scrape_configs:
+  - job_name: 'cryptopulse-backend-java'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['backend-java:8080']
+
+  - job_name: 'cryptopulse-engine-python'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['engine-python:8001']

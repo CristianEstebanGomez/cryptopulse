@@ -1,0 +1,40 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.iml
+
+# Secrets & Local Env
+.env
+.env.local
+*.pem
+*.key
+
+# Java / Maven
+backend-java/target/
+backend-java/.mvn/wrapper/maven-wrapper.jar
+
+# Python
+engine-python/.venv/
+engine-python/__pycache__/
+engine-python/.pytest_cache/
+**/.pytest_cache/
+**/.ruff_cache/
+**/__pycache__/
+*.egg-info/
+*.pyc
+engine-python/.coverage
+
+# Node / Angular / Playwright
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+tests/e2e/node_modules/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
+playwright/.cache/
+
+# Generated benchmark artifacts (keep committed docs/benchmarks/*.md, ignore raw temp dumps)
+*.tmp
+*.log

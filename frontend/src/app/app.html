@@ -1,0 +1,96 @@
+<div class="min-h-screen bg-[#070b11] text-slate-100 flex flex-col">
+  <header class="border-b border-slate-800/90 bg-[#0b111b]/95 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-4 sm:gap-6">
+        <a routerLink="/terminal" class="flex items-center gap-2.5">
+          <svg
+            width="22"
+            height="22"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+            class="text-emerald-400 shrink-0"
+          >
+            <rect x="2" y="2" width="20" height="20" rx="5" stroke="currentColor" stroke-width="1.8" />
+            <path d="M6 15L10 10L13.5 13L18 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <span class="font-semibold tracking-tight text-white text-base">CryptoPulse</span>
+          <span class="text-[11px] font-mono-num px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">
+            TERMINAL
+          </span>
+        </a>
+
+        <nav aria-label="Main navigation" class="flex flex-wrap items-center gap-1 text-xs font-medium">
+          <a
+            routerLink="/terminal"
+            routerLinkActive="bg-slate-800 text-white"
+            class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 transition-colors"
+          >
+            Market Terminal
+          </a>
+          <a
+            routerLink="/backtest"
+            routerLinkActive="bg-slate-800 text-white"
+            class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 transition-colors"
+          >
+            Backtest Lab
+          </a>
+          <a
+            routerLink="/portfolio"
+            routerLinkActive="bg-slate-800 text-white"
+            class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 transition-colors"
+          >
+            Portfolio &amp; Alerts
+          </a>
+          <a
+            routerLink="/system"
+            routerLinkActive="bg-slate-800 text-white"
+            class="px-3 py-1.5 rounded-lg text-slate-400 hover:text-slate-100 transition-colors"
+          >
+            APIs &amp; Docs
+          </a>
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2.5 text-xs">
+        <div
+          role="group"
+          aria-label="Market data mode"
+          class="flex items-center rounded-lg bg-slate-900 border border-slate-800 p-0.5 font-mono-num"
+        >
+          @for (m of modes; track m) {
+            <button
+              type="button"
+              (click)="setMode(m)"
+              class="px-2.5 py-1 rounded-md uppercase transition-colors"
+              [ngClass]="
+                api.mode() === m ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+              "
+            >
+              {{ m }}
+            </button>
+          }
+        </div>
+
+        <span
+          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-mono-num"
+          [ngClass]="
+            api.wsConnected()
+              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+              : 'border-slate-700 bg-slate-900 text-slate-400'
+          "
+        >
+          <span
+            class="w-1.5 h-1.5 rounded-full"
+            [ngClass]="api.wsConnected() ? 'bg-emerald-400' : 'bg-slate-500'"
+          ></span>
+          {{ api.wsConnected() ? 'WS LIVE' : 'HTTP POLL' }}
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 py-5">
+    <router-outlet />
+  </main>
+</div>

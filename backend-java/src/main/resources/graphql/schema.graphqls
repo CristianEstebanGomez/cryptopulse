@@ -1,0 +1,229 @@
+type Query {
+    markets(mode: String = "hybrid"): [MarketSummary!]!
+    candles(pair: String!, timeframe: String = "1h", limit: Int = 200, mode: String = "hybrid"): CandleResponse!
+    orderBook(pair: String!, exchange: String = "kraken", limit: Int = 15, mode: String = "hybrid"): OrderBookResponse!
+    exchangeComparison(pair: String!, mode: String = "hybrid"): ExchangeComparisonResponse!
+    derivatives(pair: String!, mode: String = "hybrid"): DerivativesMetric!
+    anomalies(pair: String!, timeframe: String = "1h", mode: String = "hybrid"): AnomalyResponse!
+    portfolio: PortfolioView!
+    alerts: [PriceAlert!]!
+    backtestRuns: [BacktestRunSummary!]!
+}
+
+type Mutation {
+    runBacktest(input: BacktestInput!): BacktestResponse!
+    addPosition(input: PositionInput!): PortfolioPosition!
+    deletePosition(id: ID!): Boolean!
+    createAlert(input: AlertInput!): PriceAlert!
+    toggleAlert(id: ID!): PriceAlert!
+}
+
+type MarketSummary {
+    pair: String!
+    exchange: String!
+    lastPrice: Float!
+    change24hPct: Float!
+    high24h: Float!
+    low24h: Float!
+    volume24h: Float!
+    timestamp: Int!
+    dataSource: String!
+}
+
+type CandlePoint {
+    time: Int!
+    open: Float!
+    high: Float!
+    low: Float!
+    close: Float!
+    volume: Float!
+    sma20: Float
+    ema50: Float
+    rsi14: Float
+    macd: Float
+    macdSignal: Float
+    bbUpper: Float
+    bbLower: Float
+}
+
+type CandleResponse {
+    pair: String!
+    timeframe: String!
+    exchange: String!
+    dataSource: String!
+    candles: [CandlePoint!]!
+}
+
+type OrderBookLevel {
+    price: Float!
+    amount: Float!
+    total: Float!
+}
+
+type OrderBookResponse {
+    pair: String!
+    exchange: String!
+    spread: Float!
+    spreadBps: Float!
+    midPrice: Float!
+    timestamp: Int!
+    dataSource: String!
+    bids: [OrderBookLevel!]!
+    asks: [OrderBookLevel!]!
+}
+
+type ExchangeQuote {
+    exchange: String!
+    bid: Float!
+    ask: Float!
+    last: Float!
+    spreadBps: Float!
+    dataSource: String!
+}
+
+type ExchangeComparisonResponse {
+    pair: String!
+    arbitrageSpreadPct: Float!
+    cheapestAskExchange: String!
+    highestBidExchange: String!
+    quotes: [ExchangeQuote!]!
+}
+
+type DerivativesMetric {
+    pair: String!
+    exchange: String!
+    fundingRatePct: Float!
+    openInterestUsd: Float!
+    longShortRatio: Float!
+    liquidation24hUsd: Float!
+    timestamp: Int!
+    dataSource: String!
+    note: String!
+}
+
+type AnomalyEvent {
+    pair: String!
+    timeframe: String!
+    timestamp: Int!
+    closePrice: Float!
+    volume: Float!
+    returnPct: Float!
+    zScoreVolume: Float!
+    anomalyScore: Float!
+    severity: String!
+    reason: String!
+}
+
+type AnomalyResponse {
+    pair: String!
+    timeframe: String!
+    dataSource: String!
+    anomalies: [AnomalyEvent!]!
+}
+
+type PortfolioView {
+    id: ID!
+    ownerUsername: String!
+    displayName: String!
+    baseCurrency: String!
+    totalValueUsd: Float!
+    totalCostUsd: Float!
+    unrealizedPnlUsd: Float!
+    unrealizedPnlPct: Float!
+    positions: [PortfolioPosition!]!
+}
+
+type PortfolioPosition {
+    id: ID!
+    symbol: String!
+    quantity: Float!
+    avgEntryPrice: Float!
+    notes: String
+    liveMarket: MarketSummary
+}
+
+type PriceAlert {
+    id: ID!
+    pair: String!
+    conditionType: String!
+    thresholdPrice: Float!
+    active: Boolean!
+    triggered: Boolean!
+}
+
+type EquityPoint {
+    time: Int!
+    equity: Float!
+    drawdownPct: Float!
+}
+
+type TradeRecord {
+    entryTime: Int!
+    exitTime: Int!
+    size: Float!
+    entryPrice: Float!
+    exitPrice: Float!
+    pnl: Float!
+    returnPct: Float!
+}
+
+type BacktestResponse {
+    pair: String!
+    timeframe: String!
+    strategy: String!
+    dataSource: String!
+    candleCount: Int!
+    initialCash: Float!
+    finalEquity: Float!
+    totalReturnPct: Float!
+    buyHoldReturnPct: Float!
+    sharpeRatio: Float!
+    sortinoRatio: Float!
+    maxDrawdownPct: Float!
+    winRatePct: Float!
+    tradeCount: Int!
+    equityCurve: [EquityPoint!]!
+    trades: [TradeRecord!]!
+}
+
+type BacktestRunSummary {
+    id: ID!
+    pair: String!
+    timeframe: String!
+    strategy: String!
+    initialCash: Float!
+    finalEquity: Float!
+    totalReturnPct: Float!
+    sharpeRatio: Float!
+    maxDrawdownPct: Float!
+    winRatePct: Float!
+    tradeCount: Int!
+    dataSource: String!
+    createdAt: String!
+}
+
+input BacktestInput {
+    pair: String = "BTC/USDT"
+    timeframe: String = "1h"
+    strategy: String = "sma_cross"
+    initialCash: Float = 10000.0
+    commissionBps: Float = 10.0
+    fastWindow: Int = 10
+    slowWindow: Int = 30
+    rsiOversold: Int = 30
+    rsiOverbought: Int = 70
+    mode: String = "hybrid"
+}
+
+input PositionInput {
+    symbol: String!
+    quantity: Float!
+    avgEntryPrice: Float!
+    notes: String
+}
+
+input AlertInput {
+    pair: String!
+    conditionType: String!
+    thresholdPrice: Float!
+}
