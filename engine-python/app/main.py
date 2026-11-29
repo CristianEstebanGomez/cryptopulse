@@ -17,8 +17,11 @@ from app.models import (
     CopilotStatusResponse,
     DerivativesMetric,
     ExchangeComparisonResponse,
+    MarketScannerResponse,
     MarketSummary,
+    NewsFeedResponse,
     OrderBookResponse,
+    RecentTradesResponse,
     ReplaySessionInfo,
     ReplayStepResponse,
     SweepRequest,
@@ -28,11 +31,14 @@ from app.services.anomaly_service import detect_market_anomalies
 from app.services.backtest_service import run_strategy_backtest
 from app.services.copilot_service import CopilotService
 from app.services.market_data import MarketDataService
+from app.services.news_service import NewsService
 from app.services.replay_service import get_replay_step, list_replay_sessions
+from app.services.scanner_service import build_market_scanner
 
 settings = get_settings()
 market_service = MarketDataService(settings)
-copilot_service = CopilotService(settings, market_service)
+news_service = NewsService(settings, market_service)
+copilot_service = CopilotService(settings, market_service, news_service=news_service)
 
 _PAIR_QUERY_PATTERN = r"^[A-Z0-9]{2,10}/[A-Z0-9]{2,10}$"
 _EXCHANGE_PATTERN = r"^(kraken|binance)$"
@@ -90,6 +96,33 @@ def get_orderbook(
     mode: str = Query(default="hybrid", pattern="^(live|replay|hybrid)$"),
 ) -> OrderBookResponse:
     return market_service.get_order_book(pair=pair, exchange=exchange, limit=limit, mode=mode)
+
+
+@app.get("/engine/trades", response_model=RecentTradesResponse)
+def get_recent_trades(
+    pair: str = Query(default="BTC/USDT", pattern=_PAIR_QUERY_PATTERN),
+    exchange: str = Query(default="kraken", pattern=_EXCHANGE_PATTERN),
+    limit: int = Query(default=20, ge=5, le=50),
+    mode: str = Query(default="hybrid", pattern="^(live|replay|hybrid)$"),
+) -> RecentTradesResponse:
+    return market_service.get_recent_trades(pair=pair, exchange=exchange, limit=limit, mode=mode)
+
+
+@app.get("/engine/news", response_model=NewsFeedResponse)
+def get_crypto_news(
+    asset: str = Query(default="ALL", pattern="^[A-Z0-9]{2,10}$"),
+    limit: int = Query(default=10, ge=1, le=25),
+    mode: str = Query(default="hybrid", pattern="^(live|replay|hybrid)$"),
+) -> NewsFeedResponse:
+    return news_service.get_news(asset=asset, limit=limit, mode=mode)
+
+
+@app.get("/engine/scanner", response_model=MarketScannerResponse)
+def get_market_scanner(
+    timeframe: str = Query(default="1h", pattern="^(5m|1h)$"),
+    mode: str = Query(default="hybrid", pattern="^(live|replay|hybrid)$"),
+) -> MarketScannerResponse:
+    return build_market_scanner(market_service, timeframe=timeframe, mode=mode)
 
 
 @app.get("/engine/compare", response_model=ExchangeComparisonResponse)

@@ -5,8 +5,11 @@ import io.cryptopulse.dto.EngineDtos.AnomalyResponse;
 import io.cryptopulse.dto.EngineDtos.CandleResponse;
 import io.cryptopulse.dto.EngineDtos.DerivativesMetric;
 import io.cryptopulse.dto.EngineDtos.ExchangeComparisonResponse;
+import io.cryptopulse.dto.EngineDtos.MarketScannerResponse;
 import io.cryptopulse.dto.EngineDtos.MarketSummary;
+import io.cryptopulse.dto.EngineDtos.NewsFeedResponse;
 import io.cryptopulse.dto.EngineDtos.OrderBookResponse;
+import io.cryptopulse.dto.EngineDtos.RecentTradesResponse;
 import io.cryptopulse.dto.EngineDtos.ReplaySessionInfo;
 import io.cryptopulse.dto.EngineDtos.ReplayStepResponse;
 import java.util.List;
@@ -48,6 +51,33 @@ public class MarketController {
             @RequestParam(defaultValue = "hybrid") String mode
     ) {
         return engineClient.getOrderBook(pair, exchange, limit, mode);
+    }
+
+    @GetMapping("/trades")
+    public RecentTradesResponse getRecentTrades(
+            @RequestParam(defaultValue = "BTC/USDT") String pair,
+            @RequestParam(defaultValue = "kraken") String exchange,
+            @RequestParam(defaultValue = "20") int limit,
+            @RequestParam(defaultValue = "hybrid") String mode
+    ) {
+        return engineClient.getRecentTrades(pair, exchange, limit, mode);
+    }
+
+    @GetMapping("/news")
+    public NewsFeedResponse getNewsFeed(
+            @RequestParam(defaultValue = "ALL") String asset,
+            @RequestParam(defaultValue = "10") int limit,
+            @RequestParam(defaultValue = "hybrid") String mode
+    ) {
+        return engineClient.getNewsFeed(asset, limit, mode);
+    }
+
+    @GetMapping("/scanner")
+    public MarketScannerResponse getMarketScanner(
+            @RequestParam(defaultValue = "1h") String timeframe,
+            @RequestParam(defaultValue = "hybrid") String mode
+    ) {
+        return engineClient.getMarketScanner(timeframe, mode);
     }
 
     @GetMapping("/compare")

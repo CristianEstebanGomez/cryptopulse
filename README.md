@@ -31,10 +31,12 @@ See [Architecture & ADRs](docs/architecture.md), [Functional Spec](docs/SPEC.md)
 ## Key Capabilities
 
 - **Real-Time Market Terminal**: TradingView Lightweight Charts v5 multi-pane candlestick & volume chart, SMA/EMA/Bollinger overlays, and RSI/MACD sub-chart.
-- **Order Book & Exchange Comparison**: Live Bid/Ask depth, spread calculation, and Binance Spot vs Kraken price comparison with automatic Parquet replay fallback.
+- **Order Book Walls, Exchange Switcher & Executed Tape**: Live Kraken/Binance Order Book selector with automatic `>= 2.2x` liquidity wall detection, recent executed trades tape (`buy_volume_pct`), and cross-exchange arbitrage comparison with Parquet replay fallback.
+- **Multi-Market Decision Scanner**: Real-time cross-pair confluence matrix (`BTC/USDT`, `ETH/USDT`, `SOL/USDT`, `BTC/EUR`) combining trend regime, RSI(14), MACD, book imbalance, arb spread, and anomaly risk into clickable setup rankings.
+- **Real-Time Crypto News & Sentiment**: Public RSS aggregation across CoinDesk, Cointelegraph, and Decrypt with asset/sentiment tagging (`BULLISH`/`BEARISH`/`NEUTRAL`), Redis `180s` caching, offline snapshot replay, and AI Copilot `get_crypto_news` integration.
 - **Derivatives Telemetry**: Funding rate and open interest panels with transparent live/replay source badges.
 - **Strategy Backtesting Lab & Sweep**: Vectorized backtesting via `backtesting.py` + `ta` (`sma_cross`, `rsi_mean_reversion`, `bollinger_breakout`) with 8-config deterministic parameter sweeps, Sharpe, Sortino, Max Drawdown, Win Rate, equity curve, and trade log.
-- **AI Quant Copilot (`OpenRouter :free` + BYOK)**: Grounded tool-calling analyst over Python market snapshots, anomalies, order book depth, and backtest sweeps (`openrouter/free` with `:free`-only safety guard, Redis caching/quotas, optional in-memory BYOK key, and zero-key deterministic quant fallback).
+- **AI Quant Copilot (`OpenRouter :free` + BYOK)**: Grounded tool-calling analyst over Python market snapshots, RSS news, multi-market scanner, anomalies, order book depth, and backtest sweeps (`openrouter/free` with `:free`-only safety guard, Redis caching/quotas, optional in-memory BYOK key, and zero-key deterministic quant fallback).
 - **Portfolio, Alert Watchdog & Webhooks**: 1-Click Demo JWT authentication (real Spring Security validation on REST & GraphQL mutations), ownership checks, unrealized P&L tracking, scheduled `ABOVE`/`BELOW` watchdog evaluation, and SSRF-guarded Discord/Slack/generic webhook delivery history.
 - **Abuse & Overload Protection**: Edge Nginx + Redis-backed Spring Boot IP rate limiting (`429 Retry-After`, `15–45/min` on compute/writes, `3000/min` read burst), Python concurrency semaphores on sweeps/backtests, WebSocket session caps, DB retention caps, non-root containers, and strict memory/PID limits.
 - **Anomaly Detection**: Scikit-learn `IsolationForest` + rolling Z-score detection for abnormal volume/volatility spikes.
@@ -55,6 +57,16 @@ Optional observability (`Grafana` at `http://localhost:3000`) & native Kafka pro
 docker compose --profile obs up -d
 docker compose --profile streaming up -d
 ```
+
+### €0 / Month Public Production Deployment (Oracle ARM64 + Caddy HTTPS / Cloudflare Tunnel)
+
+Use [`docker-compose.prod.yml`](docker-compose.prod.yml) to lock internal ports, enable multi-arch `postgres:16-alpine` for Oracle Cloud Always Free ARM64, and terminate automatic HTTPS via [`infra/caddy/Caddyfile`](infra/caddy/Caddyfile):
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+```
+
+See the step-by-step guide in [Zero-Cost Production Deployment](docs/deploy-free.md).
 
 Endpoints once running:
 - **Frontend Terminal:** `http://localhost:4200`

@@ -21,10 +21,16 @@ import io.cryptopulse.dto.EngineDtos.BacktestResponse;
 import io.cryptopulse.dto.EngineDtos.CopilotAnalyzeResponse;
 import io.cryptopulse.dto.EngineDtos.CopilotStatusResponse;
 import io.cryptopulse.dto.EngineDtos.EquityPoint;
+import io.cryptopulse.dto.EngineDtos.MarketScannerEntry;
+import io.cryptopulse.dto.EngineDtos.MarketScannerResponse;
 import io.cryptopulse.dto.EngineDtos.MarketSummary;
+import io.cryptopulse.dto.EngineDtos.NewsArticle;
+import io.cryptopulse.dto.EngineDtos.NewsFeedResponse;
+import io.cryptopulse.dto.EngineDtos.RecentTradesResponse;
 import io.cryptopulse.dto.EngineDtos.RecommendedBacktest;
 import io.cryptopulse.dto.EngineDtos.SweepCandidate;
 import io.cryptopulse.dto.EngineDtos.SweepResponse;
+import io.cryptopulse.dto.EngineDtos.TradePrint;
 import java.io.InputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -135,6 +141,46 @@ class CryptoPulseIntegrationTest {
                         "rsi_mean_reversion", 14, 30, 30, 70, 3.2, -1.5, 1.15, -4.2, 75.0, 4, 10320.0, null
                 ))
         ));
+
+        when(pythonEngineClient.getRecentTrades(anyString(), anyString(), eq(20), anyString()))
+                .thenReturn(new RecentTradesResponse(
+                        "BTC/USDT",
+                        "kraken",
+                        "replay",
+                        62.5,
+                        List.of(new TradePrint("trd-1", now, "buy", 95410.0, 0.45, 42934.5))
+                ));
+
+        when(pythonEngineClient.getNewsFeed(anyString(), eq(10), anyString()))
+                .thenReturn(new NewsFeedResponse(
+                        "ALL",
+                        "replay",
+                        now,
+                        1,
+                        0,
+                        0,
+                        List.of(new NewsArticle(
+                                "CoinDesk",
+                                "Bitcoin ETF inflows hit weekly milestone",
+                                "https://example.com/news",
+                                now,
+                                "Institutional spot inflows increased.",
+                                List.of("BTC"),
+                                "BULLISH"
+                        ))
+                ));
+
+        when(pythonEngineClient.getMarketScanner(anyString(), anyString()))
+                .thenReturn(new MarketScannerResponse(
+                        "1h",
+                        now,
+                        "replay",
+                        "Informational analytics only.",
+                        List.of(new MarketScannerEntry(
+                                "BTC/USDT", 95400.0, 2.4, "BULLISH", 56.4, 18.2, 16.5, 0.04, 1, 0,
+                                78, "STRONG_BUY_WATCH", "Above SMA20/EMA50 · Positive MACD", "replay"
+                        ))
+                ));
     }
 
     private String loginDemoJwt() throws Exception {
@@ -313,6 +359,28 @@ class CryptoPulseIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.evaluated_configs").value(8))
                 .andExpect(jsonPath("$.candidates[0].sharpe_ratio").value(1.15));
+
+        mockMvc.perform(get("/api/v1/trades")
+                        .param("pair", "BTC/USDT")
+                        .param("exchange", "kraken")
+                        .param("mode", "replay"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.buy_volume_pct").value(62.5))
+                .andExpect(jsonPath("$.trades[0].side").value("buy"));
+
+        mockMvc.perform(get("/api/v1/news")
+                        .param("asset", "ALL")
+                        .param("mode", "replay"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bullish_count").value(1))
+                .andExpect(jsonPath("$.articles[0].sentiment").value("BULLISH"));
+
+        mockMvc.perform(get("/api/v1/scanner")
+                        .param("timeframe", "1h")
+                        .param("mode", "replay"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.markets[0].confluence_score").value(78))
+                .andExpect(jsonPath("$.markets[0].signal_badge").value("STRONG_BUY_WATCH"));
     }
 
     @Test

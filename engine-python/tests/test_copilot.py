@@ -11,6 +11,7 @@ from app.main import app
 from app.models import CopilotAnalyzeRequest
 from app.services.copilot_service import CopilotService
 from app.services.market_data import MarketDataService
+from app.services.news_service import NewsService
 
 client = TestClient(app)
 
@@ -214,3 +215,81 @@ def test_security_input_validation_rejects_traversal_and_invalid_exchange() -> N
 
     bad_exchange = client.get("/engine/orderbook", params={"pair": "BTC/USDT", "exchange": "evil", "mode": "replay"})
     assert bad_exchange.status_code == 422
+
+    bad_asset = client.get("/engine/news", params={"asset": "../bad", "mode": "replay"})
+    assert bad_asset.status_code == 422
+
+
+def test_news_trades_orderbook_walls_and_scanner_endpoints() -> None:
+    rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel>
+      <item>
+        <title>Bitcoin ETF inflow surge drives institutional accumulation</title>
+        <link>https://example.com/btc-etf</link>
+        <pubDate>Sun, 29 Nov 2026 18:00:00 GMT</pubDate>
+        <description>Bitcoin spot demand hits weekly high.</description>
+      </item>
+      <item>
+        <title>Solana network upgrade boosts validator throughput</title>
+        <link>https://example.com/sol-upgrade</link>
+        <pubDate>Sun, 29 Nov 2026 17:00:00 GMT</pubDate>
+        <description>DeFi volumes rise.</description>
+      </item>
+    </channel></rss>"""
+
+    def rss_handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, text=rss_xml)
+
+    base_settings = get_settings()
+    settings = Settings(data_dir=base_settings.data_dir)
+    market_svc = MarketDataService(settings)
+    market_svc._redis = None
+    news_svc = NewsService(settings, market_svc, transport=httpx.MockTransport(rss_handler))
+
+    live_feed = news_svc.get_news(asset="BTC", limit=5, mode="live")
+    assert live_feed.data_source == "live"
+    assert live_feed.bullish_count >= 1
+    assert any("BTC" in item.assets for item in live_feed.articles)
+
+    replay_news = client.get("/engine/news", params={"asset": "ALL", "limit": 8, "mode": "replay"})
+    assert replay_news.status_code == 200
+    news_payload = replay_news.json()
+    assert news_payload["data_source"] == "replay"
+    assert len(news_payload["articles"]) >= 5
+
+    trades_resp = client.get("/engine/trades", params={"pair": "BTC/USDT", "exchange": "kraken", "limit": 15, "mode": "replay"})
+    assert trades_resp.status_code == 200
+    trades_data = trades_resp.json()
+    assert len(trades_data["trades"]) == 15
+    assert 0.0 <= trades_data["buy_volume_pct"] <= 100.0
+
+    ob_resp = client.get("/engine/orderbook", params={"pair": "BTC/USDT", "exchange": "binance", "limit": 12, "mode": "replay"})
+    assert ob_resp.status_code == 200
+    assert any("is_wall" in lvl for lvl in ob_resp.json()["bids"])
+
+    scanner_resp = client.get("/engine/scanner", params={"timeframe": "1h", "mode": "replay"})
+    assert scanner_resp.status_code == 200
+    scanner = scanner_resp.json()
+    assert len(scanner["markets"]) == 4
+    assert all(0 <= row["confluence_score"] <= 100 for row in scanner["markets"])
+
+
+def test_copilot_uses_news_and_scanner_tools_in_deterministic_brief() -> None:
+    nonce = uuid.uuid4().hex[:8]
+    base_settings = get_settings()
+    settings = Settings(data_dir=base_settings.data_dir, openrouter_api_key="")
+    market_svc = MarketDataService(settings)
+    svc = CopilotService(settings, market_svc)
+    res = svc.analyze(
+        CopilotAnalyzeRequest(
+            pair="ETH/USDT",
+            timeframe="1h",
+            mode="replay",
+            question=f"Compare all markets and check news catalysts {nonce}",
+            include_sweep=False,
+        ),
+        client_id=f"scanner-{nonce}",
+    )
+    assert "get_crypto_news" in res.tools_used
+    assert "compare_all_markets" in res.tools_used
+    assert "Multi-market scan" in res.summary

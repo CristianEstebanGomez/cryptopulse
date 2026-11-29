@@ -27,6 +27,8 @@ from app.services.anomaly_service import detect_market_anomalies
 from app.services.backtest_service import run_strategy_backtest
 from app.services.indicators import _clean_float, enrich_candles_with_indicators
 from app.services.market_data import MarketDataService
+from app.services.news_service import NewsService
+from app.services.scanner_service import build_market_scanner
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +105,22 @@ _TOOL_SCHEMAS: list[dict[str, Any]] = [
             "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "get_crypto_news",
+            "description": "Get latest CoinDesk, Cointelegraph, and Decrypt crypto headlines with keyword sentiment tags.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "compare_all_markets",
+            "description": "Scan BTC/USDT, ETH/USDT, SOL/USDT, and BTC/EUR across trend, RSI, MACD, order book imbalance, spread, and confluence score.",
+            "parameters": {"type": "object", "properties": {}, "additionalProperties": False},
+        },
+    },
 ]
 
 
@@ -114,9 +132,11 @@ class CopilotService:
         settings: Settings,
         market_service: MarketDataService,
         transport: httpx.BaseTransport | None = None,
+        news_service: NewsService | None = None,
     ) -> None:
         self.settings = settings
         self.market_service = market_service
+        self.news_service = news_service or NewsService(settings, market_service)
         self._transport = transport
         self._lock = threading.Lock()
         self._mem_quota: dict[str, int] = {}
@@ -377,6 +397,37 @@ class CopilotService:
                 }
             return memo["sweep"]
 
+        def _news() -> dict[str, Any]:
+            if "news" not in memo:
+                base_asset = req.pair.split("/")[0]
+                feed = self.news_service.get_news(asset=base_asset, limit=6, mode=req.mode)
+                memo["news"] = {
+                    "asset": feed.asset,
+                    "data_source": feed.data_source,
+                    "bullish_count": feed.bullish_count,
+                    "bearish_count": feed.bearish_count,
+                    "neutral_count": feed.neutral_count,
+                    "headlines": [
+                        {
+                            "title": item.title,
+                            "source": item.source,
+                            "sentiment": item.sentiment,
+                        }
+                        for item in feed.articles[:4]
+                    ],
+                }
+            return memo["news"]
+
+        def _scanner() -> dict[str, Any]:
+            if "scanner" not in memo:
+                scan = build_market_scanner(self.market_service, timeframe=req.timeframe, mode=req.mode)
+                memo["scanner"] = {
+                    "timeframe": scan.timeframe,
+                    "data_source": scan.data_source,
+                    "markets": [entry.model_dump() for entry in scan.markets],
+                }
+            return memo["scanner"]
+
         return {
             "get_market_snapshot": _snapshot,
             "get_orderbook_depth": _orderbook,
@@ -384,6 +435,8 @@ class CopilotService:
             "get_derivatives_metrics": _derivatives,
             "get_anomalies": _anomalies,
             "run_parameter_sweep": _sweep,
+            "get_crypto_news": _news,
+            "compare_all_markets": _scanner,
         }
 
     def _build_deterministic_brief(
@@ -399,6 +452,7 @@ class CopilotService:
         cmp = tool_registry["get_exchange_spread"]()
         deriv = tool_registry["get_derivatives_metrics"]()
         anom = tool_registry["get_anomalies"]()
+        news = tool_registry["get_crypto_news"]()
 
         tools_used = [
             "get_market_snapshot",
@@ -406,9 +460,23 @@ class CopilotService:
             "get_exchange_spread",
             "get_derivatives_metrics",
             "get_anomalies",
+            "get_crypto_news",
         ]
         if req.include_sweep:
             tools_used.append("run_parameter_sweep")
+
+        scanner_summary = ""
+        q_lower = req.question.lower()
+        if any(tok in q_lower for tok in ("compare", "scanner", "all market", "rank", "best", "rotate", "vs ")):
+            scan = tool_registry["compare_all_markets"]()
+            tools_used.append("compare_all_markets")
+            top_entries = scan.get("markets", [])[:2]
+            if top_entries:
+                leader = top_entries[0]
+                scanner_summary = (
+                    f" Multi-market scan top confluence: {leader['pair']} "
+                    f"({leader['confluence_score']}/100, {leader['signal_badge']})."
+                )
 
         close = float(snap["close"])
         sma20 = snap.get("sma20")
@@ -455,6 +523,13 @@ class CopilotService:
             f"Order book spread is {ob['spread_bps']:.2f} bps with {imbalance:+.1f}% top-6 bid/ask imbalance; "
             f"cross-exchange arb spread {cmp['arbitrage_spread_pct']:.3f}%."
         )
+        headlines = news.get("headlines", [])
+        if headlines:
+            lead = headlines[0]
+            signals.append(
+                f"News pulse ({news['bullish_count']} bullish / {news['bearish_count']} bearish): "
+                f"[{lead['source']}] {lead['title']}."
+            )
 
         if high_anoms > 0:
             risks.append(f"IsolationForest flagged {high_anoms} HIGH-severity volume/volatility outlier(s).")
@@ -499,7 +574,8 @@ class CopilotService:
         summary = (
             f"Deterministic quant brief for {req.pair} ({req.timeframe}, {source}): "
             f"last price {close:,.2f}, book mid {ob['mid_price']:,.2f} ({ob['spread_bps']:.2f} bps spread), "
-            f"funding {deriv['funding_rate_pct']:.4f}%, and {anom['total_anomalies']} detected outliers. "
+            f"funding {deriv['funding_rate_pct']:.4f}%, news ({news['bullish_count']}B/{news['bearish_count']}S), "
+            f"and {anom['total_anomalies']} detected outliers.{scanner_summary} "
             + (top_bt.rationale if top_bt else "Run Parameter Sweep to benchmark strategy configs.")
         )
 

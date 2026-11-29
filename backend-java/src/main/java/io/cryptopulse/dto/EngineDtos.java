@@ -43,7 +43,16 @@ public final class EngineDtos {
             List<CandlePoint> candles
     ) {}
 
-    public record OrderBookLevel(double price, double amount, double total) {}
+    public record OrderBookLevel(
+            double price,
+            double amount,
+            double total,
+            @JsonProperty("is_wall") boolean isWall
+    ) {
+        public OrderBookLevel(double price, double amount, double total) {
+            this(price, amount, total, false);
+        }
+    }
 
     public record OrderBookResponse(
             String pair,
@@ -250,5 +259,67 @@ public final class EngineDtos {
             @JsonProperty("demo_remaining_today") int demoRemainingToday,
             @JsonProperty("free_model_presets") List<String> freeModelPresets,
             @JsonProperty("privacy_notice") String privacyNotice
+    ) {}
+
+    public record TradePrint(
+            @JsonProperty("trade_id") String tradeId,
+            long time,
+            String side,
+            double price,
+            double amount,
+            @JsonProperty("notional_usd") double notionalUsd
+    ) {}
+
+    public record RecentTradesResponse(
+            String pair,
+            String exchange,
+            @JsonProperty("data_source") String dataSource,
+            @JsonProperty("buy_volume_pct") double buyVolumePct,
+            List<TradePrint> trades
+    ) {}
+
+    public record NewsArticle(
+            String source,
+            String title,
+            String url,
+            @JsonProperty("published_at") long publishedAt,
+            String summary,
+            List<String> assets,
+            String sentiment
+    ) {}
+
+    public record NewsFeedResponse(
+            String asset,
+            @JsonProperty("data_source") String dataSource,
+            @JsonProperty("fetched_at") long fetchedAt,
+            @JsonProperty("bullish_count") int bullishCount,
+            @JsonProperty("bearish_count") int bearishCount,
+            @JsonProperty("neutral_count") int neutralCount,
+            List<NewsArticle> articles
+    ) {}
+
+    public record MarketScannerEntry(
+            String pair,
+            @JsonProperty("last_price") double lastPrice,
+            @JsonProperty("change_24h_pct") double change24hPct,
+            @JsonProperty("trend_regime") String trendRegime,
+            Double rsi14,
+            @JsonProperty("macd_hist") Double macdHist,
+            @JsonProperty("book_imbalance_pct") double bookImbalancePct,
+            @JsonProperty("arb_spread_pct") double arbSpreadPct,
+            @JsonProperty("anomaly_count") int anomalyCount,
+            @JsonProperty("high_anomaly_count") int highAnomalyCount,
+            @JsonProperty("confluence_score") int confluenceScore,
+            @JsonProperty("signal_badge") String signalBadge,
+            String rationale,
+            @JsonProperty("data_source") String dataSource
+    ) {}
+
+    public record MarketScannerResponse(
+            String timeframe,
+            @JsonProperty("generated_at") long generatedAt,
+            @JsonProperty("data_source") String dataSource,
+            String disclaimer,
+            List<MarketScannerEntry> markets
     ) {}
 }

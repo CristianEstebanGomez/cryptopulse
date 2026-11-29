@@ -46,6 +46,7 @@ class OrderBookLevel(BaseModel):
     price: float
     amount: float
     total: float
+    is_wall: bool = False
 
 
 class OrderBookResponse(BaseModel):
@@ -264,3 +265,71 @@ class CopilotStatusResponse(BaseModel):
     demo_remaining_today: int
     free_model_presets: list[str]
     privacy_notice: str
+
+
+class TradePrint(BaseModel):
+    trade_id: str
+    time: int
+    side: Literal["buy", "sell"]
+    price: float
+    amount: float
+    notional_usd: float
+
+
+class RecentTradesResponse(BaseModel):
+    pair: str
+    exchange: str
+    data_source: DataSource
+    buy_volume_pct: float
+    trades: list[TradePrint]
+
+
+class NewsArticle(BaseModel):
+    source: str
+    title: str
+    url: str
+    published_at: int
+    summary: str
+    assets: list[str]
+    sentiment: Literal["BULLISH", "BEARISH", "NEUTRAL"]
+
+
+class NewsFeedResponse(BaseModel):
+    asset: str
+    data_source: DataSource
+    fetched_at: int
+    bullish_count: int
+    bearish_count: int
+    neutral_count: int
+    articles: list[NewsArticle]
+
+
+class MarketScannerEntry(BaseModel):
+    pair: str
+    last_price: float
+    change_24h_pct: float
+    trend_regime: Literal["BULLISH", "BEARISH", "CONSOLIDATION"]
+    rsi14: float | None = None
+    macd_hist: float | None = None
+    book_imbalance_pct: float
+    arb_spread_pct: float
+    anomaly_count: int
+    high_anomaly_count: int
+    confluence_score: int = Field(ge=0, le=100)
+    signal_badge: Literal[
+        "STRONG_BUY_WATCH",
+        "ACCUMULATE_BIAS",
+        "NEUTRAL_RANGE",
+        "CAUTION_OVERBOUGHT",
+        "BEARISH_PRESSURE",
+    ]
+    rationale: str
+    data_source: DataSource
+
+
+class MarketScannerResponse(BaseModel):
+    timeframe: str
+    generated_at: int
+    data_source: DataSource
+    disclaimer: str
+    markets: list[MarketScannerEntry]

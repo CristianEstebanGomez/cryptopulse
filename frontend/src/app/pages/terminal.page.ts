@@ -18,8 +18,12 @@ import {
   CandlePoint,
   DerivativesMetric,
   ExchangeComparisonResponse,
+  MarketScannerResponse,
   MarketSummary,
+  NewsFeedResponse,
   OrderBookResponse,
+  RecentTradesResponse,
+  ScannerSignalBadge,
 } from '../core/models';
 import { CandlestickChartComponent } from '../shared/candlestick-chart.component';
 import { EchartPanelComponent } from '../shared/echart-panel.component';
@@ -227,11 +231,27 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
 
         <!-- Right Market Microstructure Column -->
         <div class="xl:col-span-4 space-y-4">
-          <!-- Order Book with Visual Depth Bars & Curve Toggle -->
+          <!-- Order Book with Visual Depth Bars, Exchange Toggle & Wall Markers -->
           <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
-            <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-semibold text-white">Order Book Depth</h2>
+                <div class="flex items-center gap-1 text-[11px] font-mono-num" role="group" aria-label="Order book exchange">
+                  @for (ex of bookExchanges; track ex) {
+                    <button
+                      type="button"
+                      (click)="selectBookExchange(ex)"
+                      class="px-2 py-0.5 rounded capitalize transition-colors"
+                      [ngClass]="
+                        bookExchange() === ex
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : 'bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200'
+                      "
+                    >
+                      {{ ex }}
+                    </button>
+                  }
+                </div>
                 <button
                   type="button"
                   (click)="showDepthChart.set(!showDepthChart())"
@@ -263,12 +283,20 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               </div>
               <div class="space-y-0.5 my-2">
                 @for (ask of topAsks(); track ask.price) {
-                  <div class="relative overflow-hidden rounded px-1.5 py-0.5 grid grid-cols-3 text-xs font-mono-num text-rose-300">
+                  <div
+                    class="relative overflow-hidden rounded px-1.5 py-0.5 grid grid-cols-3 text-xs font-mono-num text-rose-300"
+                    [ngClass]="ask.is_wall ? 'ring-1 ring-amber-500/40 bg-rose-500/10' : ''"
+                  >
                     <div
                       class="absolute inset-y-0 right-0 bg-rose-500/15 pointer-events-none"
                       [style.width.%]="depthPct(ask.total, maxAskTotal())"
                     ></div>
-                    <span class="relative z-10">{{ ask.price | number: '1.2-2' }}</span>
+                    <span class="relative z-10 flex items-center gap-1">
+                      {{ ask.price | number: '1.2-2' }}
+                      @if (ask.is_wall) {
+                        <span class="text-[9px] px-1 rounded bg-amber-500/20 text-amber-300 font-semibold">WALL</span>
+                      }
+                    </span>
                     <span class="relative z-10 text-right">{{ ask.amount | number: '1.4-4' }}</span>
                     <span class="relative z-10 text-right text-slate-300">{{ ask.total | number: '1.2-2' }}</span>
                   </div>
@@ -279,14 +307,66 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               </div>
               <div class="space-y-0.5 mt-2">
                 @for (bid of topBids(); track bid.price) {
-                  <div class="relative overflow-hidden rounded px-1.5 py-0.5 grid grid-cols-3 text-xs font-mono-num text-emerald-300">
+                  <div
+                    class="relative overflow-hidden rounded px-1.5 py-0.5 grid grid-cols-3 text-xs font-mono-num text-emerald-300"
+                    [ngClass]="bid.is_wall ? 'ring-1 ring-amber-500/40 bg-emerald-500/10' : ''"
+                  >
                     <div
                       class="absolute inset-y-0 right-0 bg-emerald-500/15 pointer-events-none"
                       [style.width.%]="depthPct(bid.total, maxBidTotal())"
                     ></div>
-                    <span class="relative z-10">{{ bid.price | number: '1.2-2' }}</span>
+                    <span class="relative z-10 flex items-center gap-1">
+                      {{ bid.price | number: '1.2-2' }}
+                      @if (bid.is_wall) {
+                        <span class="text-[9px] px-1 rounded bg-amber-500/20 text-amber-300 font-semibold">WALL</span>
+                      }
+                    </span>
                     <span class="relative z-10 text-right">{{ bid.amount | number: '1.4-4' }}</span>
                     <span class="relative z-10 text-right text-slate-300">{{ bid.total | number: '1.2-2' }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- Recent Executed Orders (Tape) -->
+          <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h2 class="text-sm font-semibold text-white">Recent Executed Orders</h2>
+              @if (recentTrades(); as rt) {
+                <span class="text-[11px] font-mono-num text-slate-400">
+                  {{ rt.exchange }} · Buy {{ rt.buy_volume_pct | number: '1.0-0' }}%
+                </span>
+              }
+            </div>
+            @if (!recentTrades()) {
+              <div class="space-y-1.5 animate-pulse">
+                <div class="h-3 rounded bg-slate-800/70"></div>
+                <div class="h-5 rounded bg-slate-800/70"></div>
+                <div class="h-5 rounded bg-slate-800/70"></div>
+              </div>
+            } @else if (recentTrades(); as rt) {
+              <div class="h-1.5 w-full rounded-full bg-rose-500/40 overflow-hidden mb-2.5">
+                <div class="h-full bg-emerald-400 transition-all" [style.width.%]="rt.buy_volume_pct"></div>
+              </div>
+              <div class="grid grid-cols-4 text-[10px] text-slate-400 pb-1 border-b border-slate-800 font-mono-num">
+                <span>Side</span>
+                <span class="text-right">Price</span>
+                <span class="text-right">Size</span>
+                <span class="text-right">Notional</span>
+              </div>
+              <div class="space-y-1 mt-1.5 max-h-[168px] overflow-y-auto pr-0.5">
+                @for (t of rt.trades.slice(0, 8); track t.trade_id) {
+                  <div class="grid grid-cols-4 text-[11px] font-mono-num items-center py-0.5">
+                    <span
+                      class="uppercase font-semibold"
+                      [ngClass]="t.side === 'buy' ? 'text-emerald-400' : 'text-rose-400'"
+                    >
+                      {{ t.side }}
+                    </span>
+                    <span class="text-right text-slate-200">{{ t.price | number: '1.2-2' }}</span>
+                    <span class="text-right text-slate-300">{{ t.amount | number: '1.4-4' }}</span>
+                    <span class="text-right text-slate-400">\${{ t.notional_usd | number: '1.0-0' }}</span>
                   </div>
                 }
               </div>
@@ -388,6 +468,198 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
           </div>
         </div>
       </div>
+
+      <!-- Multi-Market Confluence Scanner & Live Crypto News Feed -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+        <!-- Multi-Market Decision Scanner -->
+        <div class="xl:col-span-7 rounded-xl border border-slate-800 bg-[#0e1520] p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-sm font-semibold text-white">Multi-Market Decision Scanner</h2>
+                <p class="text-[11px] text-slate-400">
+                  Cross-pair confluence over trend, RSI(14), MACD, book imbalance, arb spread &amp; anomalies
+                </p>
+              </div>
+              @if (scanner(); as scan) {
+                <span class="text-[11px] font-mono-num px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+                  {{ scan.timeframe }} ({{ scan.data_source }})
+                </span>
+              }
+            </div>
+
+            @if (!scanner()) {
+              <div class="space-y-2 animate-pulse">
+                @for (r of [1, 2, 3, 4]; track r) {
+                  <div class="h-11 rounded bg-slate-800/70"></div>
+                }
+              </div>
+            } @else if (scanner(); as scan) {
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr class="text-[11px] text-slate-400 border-b border-slate-800 font-mono-num">
+                      <th class="py-2 pr-3 font-medium">Pair &amp; Notes</th>
+                      <th class="py-2 px-2 text-right font-medium">Price / 24h</th>
+                      <th class="py-2 px-2 text-right font-medium">RSI / Book</th>
+                      <th class="py-2 px-2 font-medium">Confluence</th>
+                      <th class="py-2 pl-2 text-right font-medium">Signal</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/70">
+                    @for (row of scan.markets; track row.pair) {
+                      <tr
+                        (click)="selectPair(row.pair)"
+                        class="cursor-pointer transition-colors hover:bg-slate-800/40"
+                        [ngClass]="selectedPair() === row.pair ? 'bg-emerald-500/10' : ''"
+                      >
+                        <td class="py-2.5 pr-3">
+                          <div class="font-semibold text-white">{{ row.pair }}</div>
+                          <div class="text-[11px] text-slate-400 mt-0.5">{{ row.rationale }}</div>
+                        </td>
+                        <td class="py-2.5 px-2 text-right font-mono-num whitespace-nowrap">
+                          <div class="text-slate-100">{{ row.last_price | number: '1.2-2' }}</div>
+                          <div [ngClass]="row.change_24h_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'">
+                            {{ row.change_24h_pct >= 0 ? '+' : '' }}{{ row.change_24h_pct | number: '1.2-2' }}%
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2 text-right font-mono-num whitespace-nowrap">
+                          <div class="text-slate-200">
+                            RSI {{ row.rsi14 !== null ? (row.rsi14 | number: '1.1-1') : '—' }}
+                          </div>
+                          <div
+                            class="text-[11px]"
+                            [ngClass]="row.book_imbalance_pct >= 0 ? 'text-emerald-400' : 'text-rose-400'"
+                          >
+                            Book {{ row.book_imbalance_pct >= 0 ? '+' : '' }}{{ row.book_imbalance_pct | number: '1.0-0' }}%
+                          </div>
+                        </td>
+                        <td class="py-2.5 px-2 min-w-[110px]">
+                          <div class="flex items-center justify-between text-[11px] font-mono-num mb-1">
+                            <span class="text-slate-300">{{ row.trend_regime }}</span>
+                            <span class="text-white font-semibold">{{ row.confluence_score }}/100</span>
+                          </div>
+                          <div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden">
+                            <div
+                              class="h-full rounded-full"
+                              [ngClass]="row.confluence_score >= 60 ? 'bg-emerald-400' : row.confluence_score <= 40 ? 'bg-rose-400' : 'bg-sky-400'"
+                              [style.width.%]="row.confluence_score"
+                            ></div>
+                          </div>
+                        </td>
+                        <td class="py-2.5 pl-2 text-right whitespace-nowrap">
+                          <span
+                            class="inline-block px-2 py-0.5 rounded text-[10px] font-mono-num font-semibold"
+                            [ngClass]="badgeClass(row.signal_badge)"
+                          >
+                            {{ formatBadgeLabel(row.signal_badge) }}
+                          </span>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+
+          @if (scanner(); as scan) {
+            <p class="text-[10px] text-slate-500 leading-relaxed border-t border-slate-800/70 pt-2">
+              {{ scan.disclaimer }}
+            </p>
+          }
+        </div>
+
+        <!-- Real-Time Crypto News & Catalyst Feed -->
+        <div class="xl:col-span-5 rounded-xl border border-slate-800 bg-[#0e1520] p-4 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-semibold text-white">Crypto News &amp; Sentiment</h2>
+              @if (newsFeed(); as nf) {
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-[11px] font-mono-num">
+                  <span class="text-emerald-400">{{ nf.bullish_count }} Bullish</span>
+                  <span class="text-rose-400">{{ nf.bearish_count }} Bearish</span>
+                  <span class="text-slate-400">{{ nf.neutral_count }} Neutral ({{ nf.data_source }})</span>
+                </div>
+              }
+            </div>
+
+            <div class="flex items-center gap-1 text-[11px] font-mono-num">
+              <button
+                type="button"
+                (click)="setNewsFilter('ALL')"
+                class="px-2 py-1 rounded transition-colors"
+                [ngClass]="
+                  newsFilter() === 'ALL'
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                "
+              >
+                All Crypto
+              </button>
+              <button
+                type="button"
+                (click)="setNewsFilter('SELECTED')"
+                class="px-2 py-1 rounded transition-colors"
+                [ngClass]="
+                  newsFilter() === 'SELECTED'
+                    ? 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
+                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                "
+              >
+                {{ selectedBaseAsset() }} Only
+              </button>
+            </div>
+          </div>
+
+          @if (!newsFeed()) {
+            <div class="space-y-2 animate-pulse">
+              @for (r of [1, 2, 3, 4]; track r) {
+                <div class="h-16 rounded bg-slate-800/70"></div>
+              }
+            </div>
+          } @else if (newsFeed(); as nf) {
+            <div class="space-y-2 max-h-[340px] overflow-y-auto pr-1">
+              @for (art of nf.articles; track art.url + art.title) {
+                <a
+                  [href]="art.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="block rounded-lg border border-slate-800/90 bg-[#080d16] hover:border-slate-700 p-2.5 transition-colors"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono-num">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200">{{ art.source }}</span>
+                      @for (asset of art.assets.slice(0, 3); track asset) {
+                        <span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300">{{ asset }}</span>
+                      }
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span
+                        class="px-1.5 py-0.5 rounded font-semibold"
+                        [ngClass]="
+                          art.sentiment === 'BULLISH'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : art.sentiment === 'BEARISH'
+                            ? 'bg-rose-500/20 text-rose-300'
+                            : 'bg-slate-800 text-slate-300'
+                        "
+                      >
+                        {{ art.sentiment }}
+                      </span>
+                      <span class="text-slate-500">{{ formatEpochTime(art.published_at) }}</span>
+                    </div>
+                  </div>
+                  <div class="mt-1.5 text-xs font-medium text-slate-100 leading-snug">{{ art.title }}</div>
+                  @if (art.summary) {
+                    <p class="mt-1 text-[11px] text-slate-400 line-clamp-2">{{ art.summary }}</p>
+                  }
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </div>
     </div>
   `,
 })
@@ -402,6 +674,9 @@ export class TerminalPageComponent implements OnInit {
   readonly showBollinger = signal<boolean>(false);
   readonly oscillatorView = signal<'rsi' | 'macd'>('rsi');
   readonly showDepthChart = signal<boolean>(false);
+  readonly bookExchanges: ReadonlyArray<'kraken' | 'binance'> = ['kraken', 'binance'];
+  readonly bookExchange = signal<'kraken' | 'binance'>('kraken');
+  readonly newsFilter = signal<'ALL' | 'SELECTED'>('ALL');
   readonly loading = signal<boolean>(true);
   readonly errorMessage = signal<string | null>(null);
   readonly replayIndex = signal<number>(180);
@@ -411,9 +686,13 @@ export class TerminalPageComponent implements OnInit {
   readonly candles = signal<CandlePoint[]>([]);
   readonly exchangeLabel = signal<string>('kraken');
   readonly orderBook = signal<OrderBookResponse | null>(null);
+  readonly recentTrades = signal<RecentTradesResponse | null>(null);
   readonly comparison = signal<ExchangeComparisonResponse | null>(null);
   readonly derivatives = signal<DerivativesMetric | null>(null);
   readonly anomalies = signal<AnomalyEvent[]>([]);
+  readonly scanner = signal<MarketScannerResponse | null>(null);
+  readonly newsFeed = signal<NewsFeedResponse | null>(null);
+  readonly selectedBaseAsset = computed(() => this.selectedPair().split('/')[0] ?? 'BTC');
 
   private replayTimer: ReturnType<typeof setInterval> | null = null;
   private initialized = false;
@@ -577,6 +856,44 @@ export class TerminalPageComponent implements OnInit {
     void this.loadAll();
   }
 
+  selectBookExchange(exchange: 'kraken' | 'binance'): void {
+    this.bookExchange.set(exchange);
+    const pair = this.selectedPair();
+    void Promise.allSettled([
+      this.api.fetchOrderBook(pair, exchange, 12).then((ob) => this.orderBook.set(ob)),
+      this.api.fetchRecentTrades(pair, exchange, 20).then((rt) => this.recentTrades.set(rt)),
+    ]);
+  }
+
+  setNewsFilter(filter: 'ALL' | 'SELECTED'): void {
+    this.newsFilter.set(filter);
+    const asset = filter === 'SELECTED' ? this.selectedBaseAsset() : 'ALL';
+    void this.api.fetchNews(asset, 10).then((nf) => this.newsFeed.set(nf));
+  }
+
+  badgeClass(badge: ScannerSignalBadge): string {
+    switch (badge) {
+      case 'STRONG_BUY_WATCH':
+        return 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+      case 'ACCUMULATE_BIAS':
+        return 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+      case 'CAUTION_OVERBOUGHT':
+        return 'bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      case 'BEARISH_PRESSURE':
+        return 'bg-rose-500/20 text-rose-300 border border-rose-500/40';
+      default:
+        return 'bg-slate-800 text-slate-300';
+    }
+  }
+
+  formatBadgeLabel(badge: ScannerSignalBadge): string {
+    return badge.replaceAll('_', ' ');
+  }
+
+  formatEpochTime(epochSec: number): string {
+    return `${new Date(epochSec * 1000).toISOString().slice(11, 16)} UTC`;
+  }
+
   toggleAutoReplay(): void {
     if (this.autoReplaying()) {
       this.stopAutoReplay();
@@ -649,11 +966,17 @@ export class TerminalPageComponent implements OnInit {
       this.loading.set(false);
     }
 
+    const ex = this.bookExchange();
+    const newsAsset = this.newsFilter() === 'SELECTED' ? this.selectedBaseAsset() : 'ALL';
+
     void Promise.allSettled([
-      this.api.fetchOrderBook(pair, 'kraken', 12).then((ob) => this.orderBook.set(ob)),
+      this.api.fetchOrderBook(pair, ex, 12).then((ob) => this.orderBook.set(ob)),
+      this.api.fetchRecentTrades(pair, ex, 20).then((rt) => this.recentTrades.set(rt)),
       this.api.fetchExchangeComparison(pair).then((cmp) => this.comparison.set(cmp)),
       this.api.fetchDerivatives(pair).then((deriv) => this.derivatives.set(deriv)),
       this.api.fetchAnomalies(pair, tf).then((anom) => this.anomalies.set(anom.anomalies)),
+      this.api.fetchScanner(tf).then((scan) => this.scanner.set(scan)),
+      this.api.fetchNews(newsAsset, 10).then((nf) => this.newsFeed.set(nf)),
     ]);
   }
 }

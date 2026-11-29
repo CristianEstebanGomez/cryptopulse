@@ -1,0 +1,53 @@
+# Zero-cost public production overlay (Oracle Cloud Always Free ARM64 / any VPS + automatic Caddy HTTPS).
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+
+services:
+  timescaledb:
+    # Multi-arch image (linux/arm64 + linux/amd64) compatible with Oracle Ampere A1.Flex Always Free.
+    # Flyway SQL migrations automatically run cleanly on standard PostgreSQL 16 when Timescale extension is absent.
+    image: postgres:16-alpine
+    ports: !reset []
+
+  redis:
+    ports: !reset []
+
+  engine-python:
+    ports: !reset []
+
+  backend-java:
+    ports: !reset []
+
+  frontend:
+    ports: !reset []
+
+  caddy:
+    image: caddy:2.9-alpine
+    container_name: cryptopulse-caddy
+    restart: unless-stopped
+    mem_limit: 96m
+    pids_limit: 64
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      frontend:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:

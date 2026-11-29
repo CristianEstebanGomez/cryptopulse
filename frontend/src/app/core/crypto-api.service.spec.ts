@@ -107,4 +107,36 @@ describe('CryptoApiService', () => {
     const res = await analyzePromise;
     expect(res.provider_mode).toBe('openrouter-byok');
   });
+
+  it('fetches recent trades, news feed, and multi-market scanner using active mode', async () => {
+    service.mode.set('replay');
+
+    const tradesPromise = service.fetchRecentTrades('BTC/USDT', 'binance', 15);
+    const tradesReq = httpMock.expectOne('/api/v1/trades?pair=BTC/USDT&exchange=binance&limit=15&mode=replay');
+    expect(tradesReq.request.method).toBe('GET');
+    tradesReq.flush({ pair: 'BTC/USDT', exchange: 'binance', data_source: 'replay', buy_volume_pct: 55, trades: [] });
+
+    const newsPromise = service.fetchNews('BTC', 8);
+    const newsReq = httpMock.expectOne('/api/v1/news?asset=BTC&limit=8&mode=replay');
+    expect(newsReq.request.method).toBe('GET');
+    newsReq.flush({
+      asset: 'BTC',
+      data_source: 'replay',
+      fetched_at: 1700000000,
+      bullish_count: 1,
+      bearish_count: 0,
+      neutral_count: 0,
+      articles: [],
+    });
+
+    const scanPromise = service.fetchScanner('1h');
+    const scanReq = httpMock.expectOne('/api/v1/scanner?timeframe=1h&mode=replay');
+    expect(scanReq.request.method).toBe('GET');
+    scanReq.flush({ timeframe: '1h', generated_at: 1700000000, data_source: 'replay', disclaimer: 'Analytics', markets: [] });
+
+    const [tRes, nRes, sRes] = await Promise.all([tradesPromise, newsPromise, scanPromise]);
+    expect(tRes.exchange).toBe('binance');
+    expect(nRes.bullish_count).toBe(1);
+    expect(sRes.timeframe).toBe('1h');
+  });
 });

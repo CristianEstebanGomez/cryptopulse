@@ -22,6 +22,11 @@ const PROMPT_PRESETS: ReadonlyArray<{ label: string; question: string }> = [
     label: 'Anomaly Risk',
     question: 'Evaluate recent IsolationForest anomalies, funding rate risk, and short-term volatility.',
   },
+  {
+    label: 'Compare Markets',
+    question:
+      'Compare BTC/USDT, ETH/USDT, SOL/USDT, and BTC/EUR across trend, order flow, and news catalysts to rank top setups.',
+  },
 ];
 
 @Component({
@@ -40,7 +45,7 @@ const PROMPT_PRESETS: ReadonlyArray<{ label: string; question: string }> = [
             </span>
           </div>
           <p class="text-[11px] text-slate-400 mt-0.5">
-            Tool-calling synthesis over Python quant indicators, IsolationForest anomalies &amp; FractionalBacktest sweep
+            Tool-calling synthesis over Python quant indicators, live RSS news, multi-market scanner &amp; sweep
           </p>
         </div>
 

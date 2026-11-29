@@ -17,6 +17,17 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await expect(page.getByText(/Mid \d+/)).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Derivatives Telemetry')).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'IsolationForest Anomalies' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Recent Executed Orders' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Multi-Market Decision Scanner' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByRole('heading', { name: 'Crypto News & Sentiment' })).toBeVisible({ timeout: 15000 });
+
+    // Switch Order Book exchange to Binance and back to Kraken
+    const binanceOrderBookResp = page.waitForResponse(
+      (res) => res.url().includes('/api/v1/orderbook') && res.url().includes('exchange=binance') && res.status() === 200,
+    );
+    await page.getByRole('button', { name: /^binance$/i }).click();
+    await binanceOrderBookResp;
+    await page.getByRole('button', { name: /^kraken$/i }).click();
 
     // Toggle Order Book Depth Curve
     await page.getByRole('button', { name: 'Depth Curve' }).click();
@@ -34,7 +45,8 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: /\+1 Bar/ }).click();
     await expect(page.getByText('Cross-Exchange Spread')).toBeVisible();
 
-    // Verify AI Quant Copilot grounded analysis + CTA
+    // Verify AI Quant Copilot grounded analysis + Compare Markets chip + CTA
+    await expect(page.getByRole('button', { name: 'Compare Markets' })).toBeVisible();
     const copilotPromise = page.waitForResponse(
       (res) =>
         res.url().includes('/api/v1/agent/analyze') &&
@@ -120,6 +132,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/Mid [\d,.]+/).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('BINANCE').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/\/100/).first()).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(300);
     await page.screenshot({ path: 'artifacts-mobile.png', fullPage: true });
   });

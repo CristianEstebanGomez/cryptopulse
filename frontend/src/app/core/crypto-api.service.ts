@@ -17,11 +17,14 @@ import {
   DerivativesMetric,
   ExchangeComparisonResponse,
   MarketMode,
+  MarketScannerResponse,
   MarketSummary,
+  NewsFeedResponse,
   OrderBookResponse,
   PortfolioView,
   PositionView,
   PriceAlertView,
+  RecentTradesResponse,
   SweepResponse,
 } from './models';
 
@@ -157,6 +160,30 @@ export class CryptoApiService {
     return firstValueFrom(
       this.http.get<OrderBookResponse>('/api/v1/orderbook', {
         params: { pair, exchange, limit: String(limit), mode: this.mode() },
+      }),
+    );
+  }
+
+  async fetchRecentTrades(pair: string, exchange = 'kraken', limit = 20): Promise<RecentTradesResponse> {
+    return firstValueFrom(
+      this.http.get<RecentTradesResponse>('/api/v1/trades', {
+        params: { pair, exchange, limit: String(limit), mode: this.mode() },
+      }),
+    );
+  }
+
+  async fetchNews(asset = 'ALL', limit = 10): Promise<NewsFeedResponse> {
+    return firstValueFrom(
+      this.http.get<NewsFeedResponse>('/api/v1/news', {
+        params: { asset, limit: String(limit), mode: this.mode() },
+      }),
+    );
+  }
+
+  async fetchScanner(timeframe = '1h'): Promise<MarketScannerResponse> {
+    return firstValueFrom(
+      this.http.get<MarketScannerResponse>('/api/v1/scanner', {
+        params: { timeframe, mode: this.mode() },
       }),
     );
   }

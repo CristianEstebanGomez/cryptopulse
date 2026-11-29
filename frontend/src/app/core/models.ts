@@ -41,6 +41,7 @@ export interface OrderBookLevel {
   price: number;
   amount: number;
   total: number;
+  is_wall?: boolean;
 }
 
 export interface OrderBookResponse {
@@ -309,4 +310,73 @@ export interface CopilotStatusResponse {
   demo_remaining_today: number;
   free_model_presets: string[];
   privacy_notice: string;
+}
+
+export interface TradePrint {
+  trade_id: string;
+  time: number;
+  side: 'buy' | 'sell';
+  price: number;
+  amount: number;
+  notional_usd: number;
+}
+
+export interface RecentTradesResponse {
+  pair: string;
+  exchange: string;
+  data_source: DataSource;
+  buy_volume_pct: number;
+  trades: TradePrint[];
+}
+
+export interface NewsArticle {
+  source: string;
+  title: string;
+  url: string;
+  published_at: number;
+  summary: string;
+  assets: string[];
+  sentiment: 'BULLISH' | 'BEARISH' | 'NEUTRAL';
+}
+
+export interface NewsFeedResponse {
+  asset: string;
+  data_source: DataSource;
+  fetched_at: number;
+  bullish_count: number;
+  bearish_count: number;
+  neutral_count: number;
+  articles: NewsArticle[];
+}
+
+export type ScannerSignalBadge =
+  | 'STRONG_BUY_WATCH'
+  | 'ACCUMULATE_BIAS'
+  | 'NEUTRAL_RANGE'
+  | 'CAUTION_OVERBOUGHT'
+  | 'BEARISH_PRESSURE';
+
+export interface MarketScannerEntry {
+  pair: string;
+  last_price: number;
+  change_24h_pct: number;
+  trend_regime: 'BULLISH' | 'BEARISH' | 'CONSOLIDATION';
+  rsi14: number | null;
+  macd_hist: number | null;
+  book_imbalance_pct: number;
+  arb_spread_pct: number;
+  anomaly_count: number;
+  high_anomaly_count: number;
+  confluence_score: number;
+  signal_badge: ScannerSignalBadge;
+  rationale: string;
+  data_source: DataSource;
+}
+
+export interface MarketScannerResponse {
+  timeframe: string;
+  generated_at: number;
+  data_source: DataSource;
+  disclaimer: string;
+  markets: MarketScannerEntry[];
 }

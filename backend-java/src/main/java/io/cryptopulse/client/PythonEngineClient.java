@@ -10,8 +10,11 @@ import io.cryptopulse.dto.EngineDtos.CopilotAnalyzeResponse;
 import io.cryptopulse.dto.EngineDtos.CopilotStatusResponse;
 import io.cryptopulse.dto.EngineDtos.DerivativesMetric;
 import io.cryptopulse.dto.EngineDtos.ExchangeComparisonResponse;
+import io.cryptopulse.dto.EngineDtos.MarketScannerResponse;
 import io.cryptopulse.dto.EngineDtos.MarketSummary;
+import io.cryptopulse.dto.EngineDtos.NewsFeedResponse;
 import io.cryptopulse.dto.EngineDtos.OrderBookResponse;
+import io.cryptopulse.dto.EngineDtos.RecentTradesResponse;
 import io.cryptopulse.dto.EngineDtos.ReplaySessionInfo;
 import io.cryptopulse.dto.EngineDtos.ReplayStepResponse;
 import io.cryptopulse.dto.EngineDtos.SweepRequestPayload;
@@ -82,6 +85,31 @@ public class PythonEngineClient {
                 .uri("/engine/compare?pair={pair}&mode={mode}", pair, mode)
                 .retrieve()
                 .body(ExchangeComparisonResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public RecentTradesResponse getRecentTrades(String pair, String exchange, int limit, String mode) {
+        return restClient.get()
+                .uri("/engine/trades?pair={pair}&exchange={exchange}&limit={limit}&mode={mode}",
+                        pair, exchange, limit, mode)
+                .retrieve()
+                .body(RecentTradesResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public NewsFeedResponse getNewsFeed(String asset, int limit, String mode) {
+        return restClient.get()
+                .uri("/engine/news?asset={asset}&limit={limit}&mode={mode}", asset, limit, mode)
+                .retrieve()
+                .body(NewsFeedResponse.class);
+    }
+
+    @CircuitBreaker(name = "pythonEngine")
+    public MarketScannerResponse getMarketScanner(String timeframe, String mode) {
+        return restClient.get()
+                .uri("/engine/scanner?timeframe={timeframe}&mode={mode}", timeframe, mode)
+                .retrieve()
+                .body(MarketScannerResponse.class);
     }
 
     @CircuitBreaker(name = "pythonEngine")

@@ -21,6 +21,8 @@ from app.models import (
     MarketSummary,
     OrderBookLevel,
     OrderBookResponse,
+    RecentTradesResponse,
+    TradePrint,
 )
 from app.services.indicators import dataframe_to_candle_dicts
 
@@ -219,18 +221,21 @@ class MarketDataService:
 
     @staticmethod
     def _build_levels(raw_levels: list[list[float]]) -> list[OrderBookLevel]:
-        """Convert CCXT orderbook rows (2 or 3 elements) into cumulative depth levels."""
+        """Convert CCXT orderbook rows (2 or 3 elements) into cumulative depth levels with liquidity wall flags."""
+        parsed = [(float(entry[0]), float(entry[1])) for entry in raw_levels]
+        avg_amount = (sum(amt for _, amt in parsed) / len(parsed)) if parsed else 0.0
+        wall_cutoff = avg_amount * 2.2
+
         levels: list[OrderBookLevel] = []
         running_total = 0.0
-        for entry in raw_levels:
-            price = float(entry[0])
-            amount = float(entry[1])
+        for price, amount in parsed:
             running_total += amount
             levels.append(
                 OrderBookLevel(
                     price=round(price, 4),
                     amount=round(amount, 4),
                     total=round(running_total, 4),
+                    is_wall=bool(len(parsed) >= 3 and wall_cutoff > 0 and amount >= wall_cutoff),
                 )
             )
         return levels
@@ -293,6 +298,81 @@ class MarketDataService:
         )
         if source == "live":
             self._cache_set(f"cp:ob:{exchange}:{pair}:{limit}", resp.model_dump(), ttl=5)
+        return resp
+
+    def get_recent_trades(
+        self,
+        pair: str,
+        exchange: str = "kraken",
+        limit: int = 20,
+        mode: str = "hybrid",
+    ) -> RecentTradesResponse:
+        """Fetch recent public market trades (tape) via CCXT with Redis caching and replay fallback."""
+        source: DataSource = "live"
+        trades: list[TradePrint] = []
+
+        if mode != "replay":
+            cache_key = f"cp:trades:{exchange}:{pair}:{limit}"
+            cached = self._cache_get(cache_key)
+            if cached:
+                return RecentTradesResponse(**cached)
+
+            ex = self._binance if exchange == "binance" else self._kraken
+            try:
+                raw_trades = ex.fetch_trades(pair, limit=limit)
+                for idx, item in enumerate(reversed(raw_trades[-limit:])):
+                    side_raw = str(item.get("side") or "buy").lower()
+                    side = "sell" if side_raw == "sell" else "buy"
+                    price = float(item.get("price") or 0.0)
+                    amount = float(item.get("amount") or 0.0)
+                    ts_ms = int(item.get("timestamp") or int(time.time() * 1000))
+                    trades.append(
+                        TradePrint(
+                            trade_id=str(item.get("id") or f"{exchange}-{ts_ms}-{idx}"),
+                            time=ts_ms // 1000,
+                            side=side,
+                            price=round(price, 4),
+                            amount=round(amount, 6),
+                            notional_usd=round(price * amount, 2),
+                        )
+                    )
+            except (ccxt.BaseError, OSError, ValueError) as exc:
+                logger.warning("Recent trades fetch failed for %s on %s: %s", pair, exchange, exc)
+                trades = []
+
+        if not trades:
+            source = "replay"
+            df = self._load_offline_df(pair, "5m").tail(limit).reset_index(drop=True)
+            for idx, row in df.iloc[::-1].iterrows():
+                close_p = float(row["close"])
+                open_p = float(row["open"])
+                vol = max(0.01, float(row["volume"]) * 0.04)
+                side = "buy" if close_p >= open_p else "sell"
+                ts = int(row["time"])
+                trades.append(
+                    TradePrint(
+                        trade_id=f"replay-{ts}-{idx}",
+                        time=ts,
+                        side=side,
+                        price=round(close_p, 4),
+                        amount=round(vol, 6),
+                        notional_usd=round(close_p * vol, 2),
+                    )
+                )
+
+        buy_vol = sum(t.amount for t in trades if t.side == "buy")
+        total_vol = sum(t.amount for t in trades)
+        buy_pct = round((buy_vol / total_vol) * 100.0, 1) if total_vol > 0 else 50.0
+
+        resp = RecentTradesResponse(
+            pair=pair,
+            exchange=exchange,
+            data_source=source,
+            buy_volume_pct=buy_pct,
+            trades=trades[:limit],
+        )
+        if source == "live":
+            self._cache_set(f"cp:trades:{exchange}:{pair}:{limit}", resp.model_dump(), ttl=5)
         return resp
 
     def compare_exchanges(self, pair: str, mode: str = "hybrid") -> ExchangeComparisonResponse:
