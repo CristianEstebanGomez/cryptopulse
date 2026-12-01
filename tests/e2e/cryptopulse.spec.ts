@@ -57,7 +57,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await copilotPromise;
     await expect(page.getByRole('button', { name: 'Load in Backtest Lab' })).toBeVisible({ timeout: 15000 });
 
-    await page.screenshot({ path: 'artifacts-terminal.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('terminal.png'), fullPage: true });
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
   });
@@ -95,7 +95,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await expect(runBtn).toBeVisible({ timeout: 15000 });
     await expect(runBtn).toBeEnabled({ timeout: 15000 });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: 'artifacts-backtest.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('backtest.png'), fullPage: true });
 
     await page.goto('/portfolio');
     await expect(page.getByText('Portfolio & Price Alerts')).toBeVisible();
@@ -112,7 +112,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: 'Evaluate Now' }).click();
     await expect(page.getByText(/Triggered \d+/)).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('SIMULATED').first()).toBeVisible({ timeout: 15000 });
-    await page.screenshot({ path: 'artifacts-portfolio.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('portfolio.png'), fullPage: true });
     await page.getByRole('button', { name: 'Delete alert' }).first().click();
 
     expect(pageErrors).toEqual([]);
@@ -129,11 +129,12 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
       expect(overflow, `Horizontal overflow detected on ${route}`).toBe(false);
     }
     await page.goto('/terminal');
+    await page.getByRole('button', { name: 'replay', exact: true }).click();
     await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/Mid [\d,.]+/).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('BINANCE').first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/\/100/).first()).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(300);
-    await page.screenshot({ path: 'artifacts-mobile.png', fullPage: true });
+    await page.screenshot({ path: test.info().outputPath('mobile.png'), fullPage: true });
   });
 });

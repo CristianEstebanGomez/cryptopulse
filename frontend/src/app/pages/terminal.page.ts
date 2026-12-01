@@ -110,11 +110,11 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <!-- Left Chart Column -->
         <div class="xl:col-span-8 space-y-4">
-          <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
+          <div role="region" aria-label="Market price chart" class="rounded-md border border-slate-700 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div class="flex flex-wrap items-center gap-2">
-                <h1 class="text-base font-semibold text-white">{{ selectedPair() }}</h1>
-                <span class="text-xs px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono-num">
+              <div class="flex flex-wrap items-center gap-3 border-l-2 border-emerald-500 pl-3">
+                <h1 class="text-xl font-semibold tracking-tight text-white font-mono-num">{{ selectedPair() }}</h1>
+                <span class="text-xs text-slate-300 font-mono-num">
                   {{ exchangeLabel() }}
                 </span>
                 <div class="flex items-center gap-1 ml-1" role="group" aria-label="Timeframe selector">
@@ -122,6 +122,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                     <button
                       type="button"
                       (click)="selectTimeframe(tf)"
+                      [attr.aria-pressed]="timeframe() === tf"
                       class="px-2.5 py-1 text-xs rounded font-mono-num transition-colors"
                       [ngClass]="
                         timeframe() === tf

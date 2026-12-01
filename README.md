@@ -9,7 +9,7 @@
 ```mermaid
 flowchart LR
     UI["Angular 21 Terminal\nSignals · Lightweight Charts v5 · ECharts · Apollo"]
-    GW["Spring Boot 3.5 (Java 21)\nREST · GraphQL + BatchMapping · Demo JWT · WS · Resilience4j"]
+    GW["Spring Boot 4.1 (Java 21)\nREST · GraphQL + BatchMapping · Demo JWT · WS · Resilience4j"]
     PY["FastAPI Engine (Python 3.12)\nCCXT · Kraken/Binance WS · backtesting.py · ta · Scikit-learn"]
     DB[("TimescaleDB / PostgreSQL")]
     RD[("Redis Cache & Streams")]

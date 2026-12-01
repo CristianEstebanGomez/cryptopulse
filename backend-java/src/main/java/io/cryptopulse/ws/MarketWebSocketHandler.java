@@ -1,6 +1,6 @@
 package io.cryptopulse.ws;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.cryptopulse.client.PythonEngineClient;
 import io.cryptopulse.dto.EngineDtos.MarketSummary;
 import java.io.IOException;

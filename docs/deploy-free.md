@@ -1,12 +1,14 @@
 # Deploying CryptoPulse for €0 / $0 per Month
 
+For a verified GitHub Actions release, use the [production deployment guide](release.md). Oracle may reclaim idle free instances.
+
 CryptoPulse is architected to run completely free in production while keeping enterprise-grade hardening (`postgres:16-alpine` multi-arch ARM64 support, Redis rate limiting & quotas, Nginx CSP + request limits, non-root containers, internal network isolation, and OpenRouter `:free` AI routing).
 
 ---
 
-## Option A (Recommended): Oracle Cloud Always Free ARM64 + Caddy HTTPS (€0/month forever)
+## Option A (Recommended): Oracle Cloud Always Free ARM64 + Caddy HTTPS (Always Free quota)
 
-Oracle Cloud Free Tier grants **4 Ampere A1 ARM64 OCPUs and 24 GB RAM** permanently at **$0/month** (outside any trial). CryptoPulse's entire production stack fits under **~2.4 GB peak memory limits** (`mem_limit` caps across all 6 containers).
+Oracle Cloud Free Tier grants **2 Ampere A1 ARM64 OCPUs and 12 GB RAM** permanently at **$0/month** (outside any trial). CryptoPulse's entire production stack fits under **~2.4 GB peak memory limits** (`mem_limit` caps across all 6 containers).
 
 ### 1. Provision & Harden the VM
 1. Create a `VM.Standard.A1.Flex` instance (**2 OCPU / 12 GB RAM**, Ubuntu 24.04 Minimal ARM64).

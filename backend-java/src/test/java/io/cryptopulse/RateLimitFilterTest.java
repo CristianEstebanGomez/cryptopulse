@@ -2,7 +2,7 @@ package io.cryptopulse;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.cryptopulse.config.AppProperties;
 import io.cryptopulse.config.AppProperties.AlertProperties;
 import io.cryptopulse.config.AppProperties.RateLimitProperties;

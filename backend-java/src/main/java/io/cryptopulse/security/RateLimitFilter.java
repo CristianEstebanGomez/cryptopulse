@@ -1,6 +1,6 @@
 package io.cryptopulse.security;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.cryptopulse.config.AppProperties;
 import io.cryptopulse.config.AppProperties.RateLimitProperties;
 import jakarta.servlet.FilterChain;
