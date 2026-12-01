@@ -34,8 +34,19 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
   standalone: true,
   imports: [DecimalPipe, NgClass, FormsModule, CandlestickChartComponent, EchartPanelComponent, QuantCopilotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: './terminal.page.css',
   template: `
     <div class="space-y-4">
+      <header class="market-desk">
+        <div>
+          <h1>Market desk</h1>
+          <p>Follow prices, liquidity and executed orders.</p>
+        </div>
+        <div class="desk-instrument">
+          <span>{{ selectedPair() }}</span>
+          <small>{{ exchangeLabel() }} · {{ timeframe() }}</small>
+        </div>
+      </header>
       @if (errorMessage(); as err) {
         <div
           role="alert"
@@ -53,7 +64,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       }
 
       <!-- Market Strip -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+      <div class="market-strip grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px">
         @if (loading() && displayMarkets().length === 0) {
           @for (s of [1, 2, 3, 4]; track s) {
             <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-3.5 animate-pulse space-y-2.5">
@@ -67,7 +78,8 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
             <button
               type="button"
               (click)="selectPair(m.pair)"
-              class="text-left rounded-xl border p-3.5 transition-colors duration-150"
+              class="text-left border p-3.5 transition-colors duration-150 cursor-pointer"
+              [attr.aria-pressed]="selectedPair() === m.pair"
               [ngClass]="
                 selectedPair() === m.pair
                   ? 'bg-[#131c2b] border-emerald-500/60 shadow-[0_2px_14px_rgba(16,185,129,0.08)]'
@@ -110,10 +122,10 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <!-- Left Chart Column -->
         <div class="xl:col-span-8 space-y-4">
-          <div role="region" aria-label="Market price chart" class="rounded-md border border-slate-700 bg-[#0e1520] p-4">
+          <div role="region" aria-label="Market price chart" class="desk-chart border border-slate-700 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
               <div class="flex flex-wrap items-center gap-3 border-l-2 border-emerald-500 pl-3">
-                <h1 class="text-xl font-semibold tracking-tight text-white font-mono-num">{{ selectedPair() }}</h1>
+                <h2 class="text-xl font-semibold tracking-tight text-white font-mono-num">{{ selectedPair() }}</h2>
                 <span class="text-xs text-slate-300 font-mono-num">
                   {{ exchangeLabel() }}
                 </span>

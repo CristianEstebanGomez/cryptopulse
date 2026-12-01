@@ -1,6 +1,16 @@
 # CryptoPulse — Crypto Market Intelligence & Backtesting Terminal
 
-> Full-stack cryptocurrency market intelligence, cross-exchange spread analytics, strategy backtesting, anomaly detection, and deterministic offline session replay built with **Angular 21**, **Java 21 (Spring Boot + GraphQL)**, **Python 3.12 (FastAPI + Backtesting.py + Scikit-learn)**, **TimescaleDB/PostgreSQL**, and **Redis**.
+Compare crypto market prices and liquidity, then test a strategy over recorded market data.
+
+## What to try
+
+Open the market desk, compare the Kraken and Binance order books, switch to replay and run a backtest.
+
+## How it works
+
+**Angular** displays candles, order depth and executed trades. **Spring Boot** exposes REST, GraphQL and a WebSocket feed. **FastAPI** collects exchange data with **CCXT**, runs backtests and detects anomalies. **PostgreSQL/TimescaleDB** stores application data and **Redis** supports caching and rate limits.
+
+[Run locally](#quickstart-docker-compose) · [Production deployment](docs/release.md)
 
 ---
 
