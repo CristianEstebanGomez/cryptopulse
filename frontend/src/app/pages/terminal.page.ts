@@ -64,10 +64,10 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       }
 
       <!-- Market Strip -->
-      <div class="market-strip grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-px">
+      <div class="market-strip" role="group" aria-label="Markets">
         @if (loading() && displayMarkets().length === 0) {
           @for (s of [1, 2, 3, 4]; track s) {
-            <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-3.5 animate-pulse space-y-2.5">
+            <div class="market-tile animate-pulse space-y-2.5">
               <div class="h-4 w-24 rounded bg-slate-800"></div>
               <div class="h-6 w-32 rounded bg-slate-800"></div>
               <div class="h-3 w-40 rounded bg-slate-800/80"></div>
@@ -78,13 +78,8 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
             <button
               type="button"
               (click)="selectPair(m.pair)"
-              class="text-left border p-3.5 transition-colors duration-150 cursor-pointer"
+              class="market-tile"
               [attr.aria-pressed]="selectedPair() === m.pair"
-              [ngClass]="
-                selectedPair() === m.pair
-                  ? 'bg-[#131c2b] border-emerald-500/60 shadow-[0_2px_14px_rgba(16,185,129,0.08)]'
-                  : 'bg-[#0e1520] border-slate-800 hover:border-slate-700'
-              "
             >
               <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold text-slate-100">{{ m.pair }}</span>
@@ -99,7 +94,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                   {{ m.data_source }}
                 </span>
               </div>
-              <div class="mt-2 flex items-baseline justify-between">
+              <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
                 <span class="text-xl font-semibold font-mono-num text-white">
                   {{ m.last_price | number: '1.2-2' }}
                 </span>
@@ -121,10 +116,10 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       <!-- Main Grid -->
       <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
         <!-- Left Chart Column -->
-        <div class="xl:col-span-8 space-y-4">
+        <div class="xl:col-span-8 min-w-0 space-y-4">
           <div role="region" aria-label="Market price chart" class="desk-chart border border-slate-700 bg-[#0e1520] p-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-              <div class="flex flex-wrap items-center gap-3 border-l-2 border-emerald-500 pl-3">
+            <div class="desk-chart-header">
+              <div class="flex flex-wrap items-center gap-3">
                 <h2 class="text-xl font-semibold tracking-tight text-white font-mono-num">{{ selectedPair() }}</h2>
                 <span class="text-xs text-slate-300 font-mono-num">
                   {{ exchangeLabel() }}
@@ -135,12 +130,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                       type="button"
                       (click)="selectTimeframe(tf)"
                       [attr.aria-pressed]="timeframe() === tf"
-                      class="px-2.5 py-1 text-xs rounded font-mono-num transition-colors"
-                      [ngClass]="
-                        timeframe() === tf
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                          : 'bg-slate-800/70 text-slate-400 hover:text-slate-200'
-                      "
+                      class="desk-control font-mono-num"
                     >
                       {{ tf }}
                     </button>
@@ -148,7 +138,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 </div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-2.5 text-xs">
+              <div class="desk-overlays" role="group" aria-label="Chart overlays">
                 <label class="inline-flex items-center gap-1.5 text-sky-300">
                   <input type="checkbox" [ngModel]="showSma()" (ngModelChange)="showSma.set($event)" />
                   SMA 20
@@ -161,27 +151,23 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                   <input type="checkbox" [ngModel]="showBollinger()" (ngModelChange)="showBollinger.set($event)" />
                   Bollinger
                 </label>
-                <div class="flex items-center gap-1">
+              </div>
+              <div class="desk-replay" role="group" aria-label="Replay controls">
                   <button
                     type="button"
                     (click)="toggleAutoReplay()"
-                    class="px-2.5 py-1 rounded font-mono-num transition-colors"
-                    [ngClass]="
-                      autoReplaying()
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                        : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
-                    "
+                    class="desk-control font-mono-num"
+                    [attr.aria-pressed]="autoReplaying()"
                   >
                     {{ autoReplaying() ? 'Pause Replay' : 'Play Replay' }}
                   </button>
                   <button
                     type="button"
                     (click)="stepReplay()"
-                    class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono-num transition-colors"
+                    class="desk-control font-mono-num"
                   >
                     +1 Bar ({{ replayIndex() }})
                   </button>
-                </div>
               </div>
             </div>
 
@@ -243,7 +229,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
         </div>
 
         <!-- Right Market Microstructure Column -->
-        <div class="xl:col-span-4 space-y-4">
+        <div class="xl:col-span-4 min-w-0 space-y-4">
           <!-- Order Book with Visual Depth Bars, Exchange Toggle & Wall Markers -->
           <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -254,6 +240,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                     <button
                       type="button"
                       (click)="selectBookExchange(ex)"
+                      [attr.aria-pressed]="bookExchange() === ex"
                       class="px-2 py-0.5 rounded capitalize transition-colors"
                       [ngClass]="
                         bookExchange() === ex
