@@ -1,5 +1,7 @@
 # CryptoPulse — Crypto Market Intelligence & Backtesting Terminal
 
+[Open the hosted application](https://cryptopulse.34-175-61-238.sslip.io/) · Reviewer sign-in required.
+
 Compare crypto market prices and liquidity, then test a strategy over recorded market data.
 
 ## What to try
