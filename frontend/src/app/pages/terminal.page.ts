@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -47,7 +48,12 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
           <small>{{ exchangeLabel() }} · {{ timeframe() }}</small>
         </div>
       </header>
-      @if (errorMessage(); as err) {
+      @if (reviewAccessRequired()) {
+        <p role="status" class="rounded-lg border border-current p-3 text-sm">
+          This interface is public. Live data and interactive features require reviewer access.
+          <a class="font-semibold underline" href="/_preview/login">Sign in as reviewer</a>
+        </p>
+      } @else if (errorMessage(); as err) {
         <div
           role="alert"
           class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-200"
@@ -944,6 +950,8 @@ export class TerminalPageComponent implements OnInit {
     }
   }
 
+  readonly reviewAccessRequired = signal(false);
+
   async loadAll(): Promise<void> {
     this.loading.set(true);
     this.errorMessage.set(null);
@@ -961,6 +969,11 @@ export class TerminalPageComponent implements OnInit {
       this.fullReplayBuffer = cdl.candles;
       this.exchangeLabel.set(`${cdl.exchange} (${cdl.data_source})`);
     } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 401 &&
+          err.error?.error === 'review_access_required') {
+        this.reviewAccessRequired.set(true);
+        return;
+      }
       this.errorMessage.set(err instanceof Error ? err.message : 'Unable to reach CryptoPulse market API');
     } finally {
       this.loading.set(false);
