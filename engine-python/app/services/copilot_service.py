@@ -270,8 +270,8 @@ class CopilotService:
                         "model": "quant-heuristics-v1",
                         "demo_quota_remaining": 0,
                         "fallback_reason": (
-                            f"Daily demo AI quota ({self.settings.copilot_demo_daily_limit}/day) reached. "
-                            "Add your own OpenRouter API key (BYOK) or wait until 00:00 UTC; served deterministic quant brief."
+                            "Today's AI quota for this application has been reached. "
+                            "The analysis below uses market data and local calculations."
                         ),
                     }
                 )
@@ -295,11 +295,15 @@ class CopilotService:
                 self._set_cached(cache_key, ai_res.model_dump())
             return ai_res
         except Exception as exc:  # noqa: BLE001 - intentional resilient fallback across arbitrary HTTP/upstream failures
-            logger.warning("OpenRouter copilot call failed (%s); falling back to deterministic quant brief", exc)
+            logger.warning("OpenRouter copilot call failed (%s)", type(exc).__name__)
+            limited = isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in (402, 429)
             fallback = baseline.model_copy(
                 update={
                     "demo_quota_remaining": remaining,
-                    "fallback_reason": f"OpenRouter unavailable ({exc.__class__.__name__}); served deterministic quant brief.",
+                    "fallback_reason": (
+                        "The AI provider reached its usage limit. The analysis below uses local calculations."
+                        if limited else "AI is temporarily unavailable. The analysis below uses local calculations."
+                    ),
                 }
             )
             return fallback

@@ -1,10 +1,10 @@
 # CryptoPulse — Crypto Market Intelligence & Backtesting Terminal
 
-[Open the public interface](https://cryptopulse.34-175-61-238.sslip.io/) · [Reviewer sign-in for live data, AI and interactive features](https://cryptopulse.34-175-61-238.sslip.io/_preview/login).
+[Try the interactive portfolio](https://cryptopulse.34-175-61-238.sslip.io/) · [Reviewer sign-in for AI and restricted features](https://cryptopulse.34-175-61-238.sslip.io/_preview/login).
 
 Compare crypto market prices and liquidity, then test a strategy over recorded market data.
 
-## What to try after signing in
+## What to try
 
 Open the market desk, compare the Kraken and Binance order books, switch to replay and run a backtest.
 
