@@ -144,20 +144,6 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 </div>
               </div>
 
-              <div class="desk-overlays" role="group" aria-label="Chart overlays">
-                <label class="inline-flex items-center gap-1.5 text-sky-300">
-                  <input type="checkbox" [ngModel]="showSma()" (ngModelChange)="showSma.set($event)" />
-                  SMA 20
-                </label>
-                <label class="inline-flex items-center gap-1.5 text-amber-300">
-                  <input type="checkbox" [ngModel]="showEma()" (ngModelChange)="showEma.set($event)" />
-                  EMA 50
-                </label>
-                <label class="inline-flex items-center gap-1.5 text-slate-300">
-                  <input type="checkbox" [ngModel]="showBollinger()" (ngModelChange)="showBollinger.set($event)" />
-                  Bollinger
-                </label>
-              </div>
               <div class="desk-replay" role="group" aria-label="Replay controls">
                   <button
                     type="button"
@@ -175,6 +161,23 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                     +1 Bar ({{ replayIndex() }})
                   </button>
               </div>
+              <details class="desk-indicators">
+                <summary>Indicators</summary>
+                <div class="desk-overlays" role="group" aria-label="Chart overlays">
+                  <label class="inline-flex items-center gap-1.5 text-sky-300">
+                    <input type="checkbox" [ngModel]="showSma()" (ngModelChange)="showSma.set($event)" />
+                    SMA 20
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 text-amber-300">
+                    <input type="checkbox" [ngModel]="showEma()" (ngModelChange)="showEma.set($event)" />
+                    EMA 50
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 text-slate-300">
+                    <input type="checkbox" [ngModel]="showBollinger()" (ngModelChange)="showBollinger.set($event)" />
+                    Bollinger
+                  </label>
+                </div>
+              </details>
             </div>
 
             @if (loading() && visibleCandles().length === 0) {
@@ -202,13 +205,14 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
           <!-- Technical Sub-chart (RSI & MACD toggle) -->
           <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-semibold text-slate-100">Momentum Oscillator</h2>
                 <div class="flex items-center gap-1 text-[11px] font-mono-num">
                   <button
                     type="button"
                     (click)="oscillatorView.set('rsi')"
-                    class="px-2 py-0.5 rounded"
+                    [attr.aria-pressed]="oscillatorView() === 'rsi'"
+                    class="desk-control"
                     [ngClass]="oscillatorView() === 'rsi' ? 'bg-sky-500/20 text-sky-300' : 'bg-slate-800 text-slate-400'"
                   >
                     RSI (14)
@@ -216,7 +220,8 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                   <button
                     type="button"
                     (click)="oscillatorView.set('macd')"
-                    class="px-2 py-0.5 rounded"
+                    [attr.aria-pressed]="oscillatorView() === 'macd'"
+                    class="desk-control"
                     [ngClass]="oscillatorView() === 'macd' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'"
                   >
                     MACD

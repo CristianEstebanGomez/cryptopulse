@@ -75,6 +75,14 @@
 .desk-overlays { font-size: .79rem; gap: 10px; }
 .desk-overlays label { min-height: 32px; }
 .desk-replay { margin-inline-start: auto; }
+.desk-indicators summary {
+  min-height: 34px;
+  padding: 7px 8px;
+  color: #e2e8f0;
+  font-size: .79rem;
+  cursor: pointer;
+}
+.desk-indicators summary:focus-visible { outline: 2px solid #ffd896; }
 
 .desk-control {
   min-height: 34px;
@@ -101,5 +109,7 @@
 
   .market-tile { scroll-snap-align: start; }
   .desk-replay { margin-inline-start: 0; }
-  .desk-control { min-height: 40px; }
+  .desk-control, .desk-indicators summary, .desk-overlays label { min-height: 44px; }
+  .desk-indicators summary { padding-block: 12px; }
+  .desk-chart { padding-inline: 12px; }
 }
