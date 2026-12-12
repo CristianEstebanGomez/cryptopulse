@@ -67,7 +67,7 @@
                 api.mode() === m ? 'bg-emerald-500/20 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
               "
             >
-              {{ m }}
+              {{ m === 'hybrid' ? 'Live + fallback' : 'Replay' }}
             </button>
           }
         </div>
@@ -84,7 +84,7 @@
             class="w-1.5 h-1.5 rounded-full"
             [ngClass]="api.wsConnected() ? 'bg-emerald-400' : 'bg-slate-500'"
           ></span>
-          {{ api.wsConnected() ? 'WS LIVE' : 'HTTP POLL' }}
+          {{ api.wsConnected() ? 'Stream connected' : 'On request' }}
         </span>
       </div>
     </div>

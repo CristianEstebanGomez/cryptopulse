@@ -8,7 +8,9 @@ Compare crypto market prices and liquidity, then test a strategy over recorded m
 
 ## What to try
 
-Open the market desk, compare the Kraken and Binance order books, switch to replay and run a backtest.
+Pick a pair, mark a reference level on the chart, or open historical replay and advance one candle at a time. **Explain this chart** asks the Copilot about the last 20 displayed candles, including their time range and OHLC. Use Backtest Lab to test a strategy on historical data.
+
+Live quotes come from public exchange APIs. Historical candles come from recorded market data. The historical trade tape is estimated from candles, and historical cross-exchange quotes are reference values only. Unverified derivatives figures are excluded from the terminal and Copilot.
 
 ## How it works
 

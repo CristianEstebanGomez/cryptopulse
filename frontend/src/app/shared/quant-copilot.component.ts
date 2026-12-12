@@ -310,9 +310,9 @@ export class QuantCopilotComponent implements OnInit {
     this.api.openRouterByokKey.set(val);
   }
 
-  askPreset(question: string): void {
+  askPreset(question: string, includeSweep?: boolean): void {
     this.form.patchValue({ question });
-    void this.analyze();
+    void this.analyze(includeSweep);
   }
 
   async loadStatus(): Promise<void> {
@@ -323,7 +323,7 @@ export class QuantCopilotComponent implements OnInit {
     }
   }
 
-  async analyze(): Promise<void> {
+  async analyze(includeSweep = this.form.controls.includeSweep.value): Promise<void> {
     if (this.form.invalid) return;
     this.analyzing.set(true);
     this.errorMessage.set(null);
@@ -334,7 +334,7 @@ export class QuantCopilotComponent implements OnInit {
         timeframe: this.timeframe(),
         mode: this.api.mode(),
         question: val.question,
-        includeSweep: val.includeSweep,
+        includeSweep,
         model: this.api.selectedCopilotModel(),
       });
       this.result.set(res);

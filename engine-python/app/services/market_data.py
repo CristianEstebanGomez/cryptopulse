@@ -156,50 +156,40 @@ class MarketDataService:
 
     def get_markets_summary(self, mode: str = "hybrid") -> list[MarketSummary]:
         pairs = ["BTC/USDT", "ETH/USDT", "SOL/USDT", "BTC/EUR"]
-        summaries: list[MarketSummary] = []
-        snaps = self._load_snapshots_json()
-
-        for pair in pairs:
-            summary: MarketSummary | None = None
-            if mode != "replay":
-                cache_key = f"cp:ticker:{pair}"
-                cached = self._cache_get(cache_key)
+        live: dict[str, MarketSummary] = {}
+        if mode != "replay":
+            for pair in pairs:
+                cached = self._cache_get(f"cp:ticker:{pair}")
                 if cached:
-                    summary = MarketSummary(**cached)
-                else:
-                    for ex_name, ex in [("kraken", self._kraken), ("binance", self._binance)]:
-                        try:
-                            tk = ex.fetch_ticker(pair)
-                            summary = MarketSummary(
-                                pair=pair,
-                                exchange=ex_name,
-                                last_price=float(tk.get("last") or tk.get("close") or 0.0),
-                                change_24h_pct=round(float(tk.get("percentage") or 0.0), 2),
-                                high_24h=float(tk.get("high") or 0.0),
-                                low_24h=float(tk.get("low") or 0.0),
-                                volume_24h=round(float(tk.get("quoteVolume") or tk.get("baseVolume") or 0.0), 2),
-                                timestamp=int((tk.get("timestamp") or int(time.time() * 1000)) // 1000),
-                                data_source="live",
-                            )
-                            self._cache_set(cache_key, summary.model_dump(), ttl=30)
-                            break
-                        except (ccxt.BaseError, OSError, ValueError) as exc:
-                            logger.debug("Ticker fetch failed on %s for %s: %s", ex_name, pair, exc)
+                    live[pair] = MarketSummary(**cached)
 
+            for exchange, client in [("kraken", self._kraken), ("binance", self._binance)]:
+                missing = [pair for pair in pairs if pair not in live]
+                if not missing:
+                    break
+                try:
+                    quotes = client.fetch_tickers(missing)
+                except (ccxt.BaseError, OSError, ValueError) as exc:
+                    logger.debug("Batch ticker fetch failed on %s: %s", exchange, exc)
+                    continue
+                for pair in missing:
+                    ticker = quotes.get(pair)
+                    if ticker and (ticker.get("last") or ticker.get("close")):
+                        live[pair] = self._market_ticker(pair, exchange, ticker, "live")
+                        self._cache_set(f"cp:ticker:{pair}", live[pair].model_dump(), ttl=30)
+
+        summaries: list[MarketSummary] = []
+        snapshots = self._load_snapshots_json()["tickers"] if len(live) < len(pairs) else {}
+        for pair in pairs:
+            summary = live.get(pair)
             if summary is None:
-                tk = snaps.get("tickers", {}).get(f"kraken:{pair}") or snaps.get("tickers", {}).get(f"binance:{pair}")
-                if tk:
-                    summary = MarketSummary(
-                        pair=pair,
-                        exchange="kraken-snapshot",
-                        last_price=float(tk.get("last") or tk.get("close") or 0.0),
-                        change_24h_pct=round(float(tk.get("percentage") or 0.0), 2),
-                        high_24h=float(tk.get("high") or 0.0),
-                        low_24h=float(tk.get("low") or 0.0),
-                        volume_24h=round(float(tk.get("quoteVolume") or tk.get("baseVolume") or 0.0), 2),
-                        timestamp=int((tk.get("timestamp") or int(time.time() * 1000)) // 1000),
-                        data_source="replay",
-                    )
+                tk = snapshots.get(f"kraken:{pair}")
+                exchange = "kraken-snapshot"
+                if not tk or not tk.get("timestamp"):
+                    tk = snapshots.get(f"binance:{pair}")
+                    exchange = "binance-snapshot"
+                if tk and tk.get("timestamp"):
+                    summary = self._market_ticker(pair, exchange, tk, "replay")
                 else:
                     df = self._load_offline_df(pair, "1h")
                     last = float(df["close"].iloc[-1])
@@ -218,6 +208,20 @@ class MarketDataService:
                     )
             summaries.append(summary)
         return summaries
+
+    @staticmethod
+    def _market_ticker(pair: str, exchange: str, ticker: dict[str, Any], source: DataSource) -> MarketSummary:
+        return MarketSummary(
+            pair=pair,
+            exchange=exchange,
+            last_price=float(ticker.get("last") or ticker.get("close") or 0.0),
+            change_24h_pct=round(float(ticker.get("percentage") or 0.0), 2),
+            high_24h=float(ticker.get("high") or 0.0),
+            low_24h=float(ticker.get("low") or 0.0),
+            volume_24h=round(float(ticker.get("quoteVolume") or ticker.get("baseVolume") or 0.0), 2),
+            timestamp=int((ticker.get("timestamp") or int(time.time() * 1000)) // 1000),
+            data_source=source,
+        )
 
     @staticmethod
     def _build_levels(raw_levels: list[list[float]]) -> list[OrderBookLevel]:

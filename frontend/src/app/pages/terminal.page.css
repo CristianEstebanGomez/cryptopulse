@@ -113,3 +113,13 @@
   .desk-indicators summary { padding-block: 12px; }
   .desk-chart { padding-inline: 12px; }
 }
+
+.desk-chart-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; color: #b7c7da; font-size: .79rem; }
+.desk-chart-context button:disabled { opacity: .65; }
+.desk-copilot { scroll-margin-top: 11rem; }
+@media (max-width: 639px) {
+  .market-desk { padding: 10px 12px; }
+  .market-desk h1 { font-size: 1.55rem; }
+  .market-desk p { margin-top: 4px; font-size: .85rem; }
+  .desk-instrument { display: none; }
+}

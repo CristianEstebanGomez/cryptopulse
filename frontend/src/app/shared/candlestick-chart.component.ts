@@ -17,9 +17,11 @@ import {
   ColorType,
   HistogramSeries,
   IChartApi,
+  IPriceLine,
   ISeriesApi,
   ISeriesMarkersPluginApi,
   LineSeries,
+  LineStyle,
   SeriesMarker,
   Time,
   UTCTimestamp,
@@ -80,6 +82,11 @@ import { AnomalyEvent, CandlePoint } from '../core/models';
             Fit
           </button>
         </div>
+        <button type="button" class="min-h-8 px-2 rounded bg-slate-800 text-slate-100"
+          [attr.aria-pressed]="markedPrice() !== null" [disabled]="!candles().length" (click)="togglePriceLevel()">
+          @if (markedPrice(); as price) { Remove level {{ price | number: '1.2-2' }} }
+          @else { Mark last close }
+        </button>
       </div>
 
       <div
@@ -102,6 +109,8 @@ export class CandlestickChartComponent {
   private readonly hoveredBar = signal<CandlePoint | null>(null);
   readonly activeOhlc = computed(() => this.hoveredBar() ?? this.candles().at(-1) ?? null);
 
+  readonly markedPrice = signal<number | null>(null);
+  private priceLine: IPriceLine | null = null;
   private chart: IChartApi | null = null;
   private candleSeries: ISeriesApi<'Candlestick'> | null = null;
   private volumeSeries: ISeriesApi<'Histogram'> | null = null;
@@ -234,6 +243,27 @@ export class CandlestickChartComponent {
       this.showBollinger();
       this.renderData();
     });
+  }
+
+  togglePriceLevel(): void {
+    const series = this.candleSeries;
+    const candle = this.candles().at(-1);
+    if (!series || !candle) return;
+    if (this.priceLine) {
+      series.removePriceLine(this.priceLine);
+      this.priceLine = null;
+      this.markedPrice.set(null);
+      return;
+    }
+    this.priceLine = series.createPriceLine({
+      price: candle.close,
+      color: '#f5bc72',
+      lineWidth: 1,
+      lineStyle: LineStyle.Dashed,
+      axisLabelVisible: true,
+      title: 'Reference',
+    });
+    this.markedPrice.set(candle.close);
   }
 
   zoom(factor: number): void {

@@ -293,3 +293,29 @@ def test_copilot_uses_news_and_scanner_tools_in_deterministic_brief() -> None:
     assert "get_crypto_news" in res.tools_used
     assert "compare_all_markets" in res.tools_used
     assert "Multi-market scan" in res.summary
+
+def test_markets_batch_quotes_and_keep_recorded_timestamps(monkeypatch) -> None:
+    service = MarketDataService(get_settings())
+    service._redis = None
+    batched_pairs = []
+
+    def fetch_quotes(pairs):
+        batched_pairs.append(pairs)
+        return {pair: {"last": 100, "timestamp": 1_790_000_000_000} for pair in pairs}
+
+    monkeypatch.setattr(service._kraken, "fetch_tickers", fetch_quotes)
+    live = service.get_markets_summary()
+    assert len(batched_pairs) == 1
+    assert len(batched_pairs[0]) == len(live) == 4
+    assert all(quote.data_source == "live" and quote.exchange == "kraken" for quote in live)
+
+    monkeypatch.setattr(service, "_load_snapshots_json", lambda: {
+        "tickers": {
+            "kraken:BTC/USDT": {"last": 60_000, "timestamp": None},
+            "binance:BTC/USDT": {"last": 59_999, "timestamp": 1_780_000_000_000},
+        },
+    })
+    replay = service.get_markets_summary("replay")
+    assert len(batched_pairs) == 1
+    assert replay[0].timestamp == 1_780_000_000
+    assert replay[0].exchange == "binance-snapshot"

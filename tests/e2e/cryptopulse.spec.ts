@@ -42,7 +42,21 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: 'replay', exact: true }).click();
     await expect(page.getByText(/\(replay\)/).first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
-    await page.getByRole('button', { name: /\+1 Bar/ }).click();
+    const step = page.getByRole('button', { name: /\+1 Bar/ });
+    await expect(step).toHaveText(/180/);
+    await step.click();
+    await expect(step).toHaveText(/181/);
+    await page.getByRole('button', { name: 'Mark last close' }).click();
+    await expect(page.getByRole('button', { name: /Remove level/ })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /Remove level/ }).click();
+    const chartAnalysis = page.waitForRequest(req =>
+      req.url().endsWith('/api/v1/agent/analyze') && req.method() === 'POST');
+    await page.getByRole('button', { name: 'Explain this chart' }).click();
+    expect((await chartAnalysis).postDataJSON()).toMatchObject({
+      includeSweep: false,
+      question: expect.stringMatching(/chart candles.*Open .*close .*high .*low /),
+    });
+    await expect(page.getByRole('button', { name: 'Explain this chart' })).toBeEnabled({ timeout: 20000 });
     await expect(page.getByText('Cross-Exchange Spread')).toBeVisible();
 
     // Verify AI Quant Copilot grounded analysis + Compare Markets chip + CTA

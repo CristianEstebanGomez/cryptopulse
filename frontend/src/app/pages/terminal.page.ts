@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { DecimalPipe, NgClass } from '@angular/common';
+import { DatePipe, DecimalPipe, NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -33,7 +33,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
 @Component({
   selector: 'app-terminal-page',
   standalone: true,
-  imports: [DecimalPipe, NgClass, FormsModule, CandlestickChartComponent, EchartPanelComponent, QuantCopilotComponent],
+  imports: [DatePipe, DecimalPipe, NgClass, FormsModule, CandlestickChartComponent, EchartPanelComponent, QuantCopilotComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './terminal.page.css',
   template: `
@@ -41,7 +41,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
       <header class="market-desk">
         <div>
           <h1>Market desk</h1>
-          <p>Follow prices, liquidity and executed orders.</p>
+          <p>Inspect a crypto chart, replay a historical move or test a strategy.</p>
         </div>
         <div class="desk-instrument">
           <span>{{ selectedPair() }}</span>
@@ -71,7 +71,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
 
       <!-- Market Strip -->
       <div class="market-strip" role="group" aria-label="Markets">
-        @if (loading() && displayMarkets().length === 0) {
+        @if (marketsLoading() && displayMarkets().length === 0) {
           @for (s of [1, 2, 3, 4]; track s) {
             <div class="market-tile animate-pulse space-y-2.5">
               <div class="h-4 w-24 rounded bg-slate-800"></div>
@@ -97,7 +97,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                       : 'bg-amber-500/15 text-amber-300'
                   "
                 >
-                  {{ m.data_source }}
+                  {{ m.data_source === 'live' ? 'Live' : 'Historical' }}
                 </span>
               </div>
               <div class="mt-2 flex flex-wrap items-baseline justify-between gap-x-2">
@@ -126,7 +126,10 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
           <div role="region" aria-label="Market price chart" class="desk-chart border border-slate-700 bg-[#0e1520] p-4">
             <div class="desk-chart-header">
               <div class="flex flex-wrap items-center gap-3">
-                <h2 class="text-xl font-semibold tracking-tight text-white font-mono-num">{{ selectedPair() }}</h2>
+                <select class="desk-control font-mono-num" aria-label="Chart market"
+                  [ngModel]="selectedPair()" (ngModelChange)="selectPair($event)">
+                  @for (pair of chartPairs; track pair) { <option [value]="pair">{{ pair }}</option> }
+                </select>
                 <span class="text-xs text-slate-300 font-mono-num">
                   {{ exchangeLabel() }}
                 </span>
@@ -144,6 +147,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 </div>
               </div>
 
+              @if (api.mode() === 'replay') {
               <div class="desk-replay" role="group" aria-label="Replay controls">
                   <button
                     type="button"
@@ -161,6 +165,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                     +1 Bar ({{ replayIndex() }})
                   </button>
               </div>
+              } @else {
+                <button type="button" class="desk-control" (click)="api.mode.set('replay')">Open historical replay</button>
+              }
               <details class="desk-indicators">
                 <summary>Indicators</summary>
                 <div class="desk-overlays" role="group" aria-label="Chart overlays">
@@ -180,6 +187,13 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               </details>
             </div>
 
+            @if (visibleCandles().at(-1); as latest) {
+              <div class="desk-chart-context">
+                <span>Last candle · {{ latest.time * 1000 | date:'MMM d, yyyy HH:mm':'UTC' }} UTC</span>
+                <button type="button" class="desk-control" [disabled]="copilot.analyzing()"
+                  (click)="explainChart(copilot, copilotRegion)">Explain this chart</button>
+              </div>
+            }
             @if (loading() && visibleCandles().length === 0) {
               <div class="space-y-2 animate-pulse" aria-busy="true" aria-label="Loading candlestick chart">
                 <div class="h-8 rounded-lg bg-slate-800/70"></div>
@@ -236,7 +250,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
             <app-echart-panel [option]="oscillatorOption()" [height]="200" />
           </div>
 
-          <app-quant-copilot [pair]="selectedPair()" [timeframe]="timeframe()" />
+          <section #copilotRegion tabindex="-1" class="desk-copilot">
+            <app-quant-copilot #copilot [pair]="selectedPair()" [timeframe]="timeframe()" />
+          </section>
         </div>
 
         <!-- Right Market Microstructure Column -->
@@ -346,7 +362,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               <h2 class="text-sm font-semibold text-white">Recent Executed Orders</h2>
               @if (recentTrades(); as rt) {
                 <span class="text-[11px] font-mono-num text-slate-400">
-                  {{ rt.exchange }} · Buy {{ rt.buy_volume_pct | number: '1.0-0' }}%
+                  {{ rt.data_source === 'live' ? rt.exchange : 'Estimated from historical candles' }} · Buy {{ rt.buy_volume_pct | number: '1.0-0' }}%
                 </span>
               }
             </div>
@@ -390,7 +406,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               <h2 class="text-sm font-semibold text-white">Cross-Exchange Spread</h2>
               @if (comparison(); as cmp) {
                 <span class="text-xs font-mono-num text-emerald-400">
-                  Arb {{ cmp.arbitrage_spread_pct | number: '1.3-3' }}%
+                  @if (cmp.quotes.length > 1 && cmp.quotes.every(isLiveQuote)) {
+                    Spread {{ cmp.arbitrage_spread_pct | number: '1.3-3' }}%
+                  } @else { Reference only }
                 </span>
               }
             </div>
@@ -425,9 +443,10 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               <div class="flex items-center justify-between mb-2">
                 <h2 class="text-sm font-semibold text-white">Derivatives Telemetry</h2>
                 <span class="text-[11px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono-num">
-                  {{ d.data_source }}
+                  {{ d.data_source === 'live' ? 'Live' : 'Unavailable' }}
                 </span>
               </div>
+              @if (d.data_source === 'live') {
               <div class="grid grid-cols-2 gap-2 text-xs">
                 <div class="p-2.5 rounded-lg bg-[#080d16] border border-slate-800/80">
                   <div class="text-slate-400">Funding Rate</div>
@@ -443,6 +462,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 </div>
               </div>
               <p class="mt-2 text-[11px] text-slate-400 leading-relaxed">{{ d.note }}</p>
+              } @else {
+                <p class="text-xs text-slate-400">Derivatives data unavailable for this source.</p>
+              }
             </div>
           }
 
@@ -675,7 +697,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
   `,
 })
 export class TerminalPageComponent implements OnInit {
-  private readonly api = inject(CryptoApiService);
+  readonly api = inject(CryptoApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly selectedPair = signal<string>('BTC/USDT');
@@ -705,11 +727,17 @@ export class TerminalPageComponent implements OnInit {
   readonly newsFeed = signal<NewsFeedResponse | null>(null);
   readonly selectedBaseAsset = computed(() => this.selectedPair().split('/')[0] ?? 'BTC');
 
+  private loadVersion = 0;
+  private replayStepPending = false;
   private replayTimer: ReturnType<typeof setInterval> | null = null;
   private initialized = false;
   private fullReplayBuffer: CandlePoint[] = [];
 
+  readonly chartPairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BTC/EUR'];
+  readonly marketsLoading = signal(true);
+  private marketLoadMode: string | null = null;
   readonly displayMarkets = computed(() => {
+    if (this.api.mode() === 'replay') return this.markets();
     const live = this.api.liveTicks();
     return live.length > 0 ? live : this.markets();
   });
@@ -842,6 +870,7 @@ export class TerminalPageComponent implements OnInit {
     });
 
     this.destroyRef.onDestroy(() => {
+      this.loadVersion++;
       this.stopAutoReplay();
     });
   }
@@ -851,6 +880,8 @@ export class TerminalPageComponent implements OnInit {
     this.api.connectLiveStream();
     void this.loadAll();
   }
+
+  readonly isLiveQuote = (quote: ExchangeComparisonResponse['quotes'][number]): boolean => quote.data_source === 'live';
 
   depthPct(total: number, maxTotal: number): number {
     if (!maxTotal || maxTotal <= 0) return 0;
@@ -925,76 +956,93 @@ export class TerminalPageComponent implements OnInit {
   }
 
   async stepReplay(): Promise<void> {
+    if (this.api.mode() !== 'replay' || this.loading() || this.replayStepPending) return;
+    this.replayStepPending = true;
+    const version = this.loadVersion;
     try {
       const sessionId = `${this.selectedPair().replace('/', '_')}_${this.timeframe()}`;
       const step = await this.api.fetchReplayStep(sessionId, this.replayIndex());
-      const current = this.candles();
-      const lastTime = current.at(-1)?.time ?? 0;
-
-      // Keep timestamps strictly ascending if switching from live candles into historical replay
-      if (step.candle.time <= lastTime) {
-        if (this.fullReplayBuffer.length === 0) {
-          const hist = await this.api.fetchCandles(this.selectedPair(), this.timeframe(), 200);
-          this.fullReplayBuffer = hist.candles;
-        }
-        const sliceEnd = Math.min(this.fullReplayBuffer.length, Math.max(80, this.replayIndex()));
-        const sliced = this.fullReplayBuffer.slice(0, sliceEnd);
-        if (sliced.length > 0 && step.candle.time > sliced[sliced.length - 1].time) {
-          this.candles.set([...sliced, step.candle]);
-        } else {
-          this.candles.set(sliced.length > 0 ? sliced : [step.candle]);
-        }
-      } else {
-        this.candles.set([...current.slice(-199), step.candle]);
-      }
-
+      if (version !== this.loadVersion) return;
+      const prefix = this.fullReplayBuffer.filter(candle => candle.time < step.candle.time);
+      this.candles.set([...prefix.slice(-199), step.candle]);
       const nextIdx = step.index + 1;
       this.replayIndex.set(nextIdx >= step.total_bars ? 80 : nextIdx);
     } catch {
-      this.stopAutoReplay();
+      if (version === this.loadVersion) this.stopAutoReplay();
+    } finally {
+      this.replayStepPending = false;
     }
   }
 
   readonly reviewAccessRequired = signal(false);
 
+  explainChart(copilot: QuantCopilotComponent, region: HTMLElement): void {
+    const candles = this.visibleCandles().slice(-20);
+    const first = candles[0];
+    const last = candles.at(-1);
+    if (!first || !last) return;
+    const period = [first, last].map(bar => new Date(bar.time * 1000).toISOString()).join(' to ');
+    const high = Math.max(...candles.map(bar => bar.high));
+    const low = Math.min(...candles.map(bar => bar.low));
+    const question = `Explain these ${candles.length} chart candles for ${this.selectedPair()} ${this.timeframe()} ${this.exchangeLabel()}, ${period}. Open ${first.open}, close ${last.close}, high ${high}, low ${low}. Describe direction and range using these figures. Skip unrelated market data and trade recommendations.`;
+    region.focus({ preventScroll: true });
+    region.scrollIntoView({ block: 'start' });
+    copilot.askPreset(question, false);
+  }
+
   async loadAll(): Promise<void> {
+    const version = ++this.loadVersion;
+    const current = () => version === this.loadVersion;
+    this.stopAutoReplay();
+    this.replayIndex.set(180);
     this.loading.set(true);
     this.errorMessage.set(null);
+    this.reviewAccessRequired.set(false);
+    this.candles.set([]);
     this.fullReplayBuffer = [];
     const pair = this.selectedPair();
     const tf = this.timeframe();
 
+    if (this.marketLoadMode !== this.api.mode()) {
+      this.markets.set([]);
+      this.marketLoadMode = this.api.mode();
+    }
+    this.marketsLoading.set(true);
+    // Quotes are supplementary. Rendering candles never waits for the market strip.
+    void this.api.fetchMarkets().then(markets => {
+      if (current()) this.markets.set(markets);
+    }).catch(() => undefined).finally(() => {
+      if (current()) this.marketsLoading.set(false);
+    });
+
     try {
-      const [mkts, cdl] = await Promise.all([
-        this.api.fetchMarkets(),
-        this.api.fetchCandles(pair, tf, 200),
-      ]);
-      this.markets.set(mkts);
-      this.candles.set(cdl.candles);
+      const cdl = await this.api.fetchCandles(pair, tf, this.api.mode() === 'replay' ? 300 : 200);
+      if (!current()) return;
       this.fullReplayBuffer = cdl.candles;
+      this.candles.set(this.api.mode() === 'replay' ? cdl.candles.slice(0, this.replayIndex()) : cdl.candles);
       this.exchangeLabel.set(`${cdl.exchange} (${cdl.data_source})`);
     } catch (err) {
+      if (!current()) return;
       if (err instanceof HttpErrorResponse && err.status === 401 &&
           err.error?.error === 'review_access_required') {
         this.reviewAccessRequired.set(true);
         return;
       }
-      this.errorMessage.set(err instanceof Error ? err.message : 'Unable to reach CryptoPulse market API');
+      this.errorMessage.set('Could not load chart data. Try again shortly.');
     } finally {
-      this.loading.set(false);
+      if (current()) this.loading.set(false);
     }
 
-    const ex = this.bookExchange();
+    const exchange = this.bookExchange();
     const newsAsset = this.newsFilter() === 'SELECTED' ? this.selectedBaseAsset() : 'ALL';
-
     void Promise.allSettled([
-      this.api.fetchOrderBook(pair, ex, 12).then((ob) => this.orderBook.set(ob)),
-      this.api.fetchRecentTrades(pair, ex, 20).then((rt) => this.recentTrades.set(rt)),
-      this.api.fetchExchangeComparison(pair).then((cmp) => this.comparison.set(cmp)),
-      this.api.fetchDerivatives(pair).then((deriv) => this.derivatives.set(deriv)),
-      this.api.fetchAnomalies(pair, tf).then((anom) => this.anomalies.set(anom.anomalies)),
-      this.api.fetchScanner(tf).then((scan) => this.scanner.set(scan)),
-      this.api.fetchNews(newsAsset, 10).then((nf) => this.newsFeed.set(nf)),
+      this.api.fetchOrderBook(pair, exchange, 12).then(ob => { if (current() && exchange === this.bookExchange()) this.orderBook.set(ob); }),
+      this.api.fetchRecentTrades(pair, exchange, 20).then(rt => { if (current() && exchange === this.bookExchange()) this.recentTrades.set(rt); }),
+      this.api.fetchExchangeComparison(pair).then(cmp => { if (current()) this.comparison.set(cmp); }),
+      this.api.fetchDerivatives(pair).then(deriv => { if (current()) this.derivatives.set(deriv); }),
+      this.api.fetchAnomalies(pair, tf).then(anom => { if (current()) this.anomalies.set(anom.anomalies); }),
+      this.api.fetchScanner(tf).then(scan => { if (current()) this.scanner.set(scan); }),
+      this.api.fetchNews(newsAsset, 10).then(nf => { if (current()) this.newsFeed.set(nf); }),
     ]);
   }
 }

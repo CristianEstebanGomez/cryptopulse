@@ -376,7 +376,10 @@ class CopilotService:
         def _derivatives() -> dict[str, Any]:
             if "derivatives" not in memo:
                 deriv = self.market_service.get_derivatives(req.pair, mode=req.mode)
-                memo["derivatives"] = deriv.model_dump()
+                memo["derivatives"] = deriv.model_dump() if deriv.data_source == "live" else {
+                    "data_source": "unavailable",
+                    "note": "No verified derivatives data for this context.",
+                }
             return memo["derivatives"]
 
         def _anomalies() -> dict[str, Any]:
@@ -575,10 +578,14 @@ class CopilotService:
             if best.overfit_warning:
                 risks.append(f"Top sweep candidate warning: {best.overfit_warning}.")
 
+        funding = (
+            f"funding {deriv['funding_rate_pct']:.4f}%" if deriv.get("data_source") == "live"
+            else "derivatives data unavailable"
+        )
         summary = (
             f"Deterministic quant brief for {req.pair} ({req.timeframe}, {source}): "
             f"last price {close:,.2f}, book mid {ob['mid_price']:,.2f} ({ob['spread_bps']:.2f} bps spread), "
-            f"funding {deriv['funding_rate_pct']:.4f}%, news ({news['bullish_count']}B/{news['bearish_count']}S), "
+            f"{funding}, news ({news['bullish_count']}B/{news['bearish_count']}S), "
             f"and {anom['total_anomalies']} detected outliers.{scanner_summary} "
             + (top_bt.rationale if top_bt else "Run Parameter Sweep to benchmark strategy configs.")
         )
@@ -624,6 +631,7 @@ class CopilotService:
         system_prompt = (
             "You are CryptoPulse AI Quant Copilot. Never fabricate prices, indicator numbers, or backtest stats. "
             "Always base conclusions strictly on the provided market telemetry or tool calls. "
+            "Treat replay figures as historical or illustrative, never as current quotes. "
             "Respond ONLY with valid JSON containing keys: "
             "headline (string), bias ('bullish'|'bearish'|'neutral'|'high-volatility'), "
             "confidence_pct (int 0-100), summary (concise 2-4 sentences), "
