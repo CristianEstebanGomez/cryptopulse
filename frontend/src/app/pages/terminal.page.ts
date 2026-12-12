@@ -219,7 +219,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
           </div>
 
           <!-- Technical Sub-chart (RSI & MACD toggle) -->
-          <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
+          <div data-testid="oscillator" class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-semibold text-slate-100">Momentum Oscillator</h2>
@@ -250,9 +250,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               </span>
             </div>
             @defer (on viewport) {
-              <app-echart-panel data-testid="oscillator" [option]="oscillatorOption()" [height]="200" />
+              <app-echart-panel [option]="oscillatorOption()" [height]="200" />
             } @placeholder {
-              <div data-testid="oscillator" style="height: 200px" aria-busy="true"></div>
+              <div style="height: 200px" aria-busy="true"></div>
             } @error {
               <p role="status">Chart unavailable. Reload to try again.</p>
             }
@@ -266,7 +266,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
         <!-- Right Market Microstructure Column -->
         <div class="xl:col-span-4 min-w-0 space-y-4">
           <!-- Order Book with Visual Depth Bars, Exchange Toggle & Wall Markers -->
-          <div class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
+          <div data-testid="depth" class="rounded-xl border border-slate-800 bg-[#0e1520] p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex flex-wrap items-center gap-2">
                 <h2 class="text-sm font-semibold text-white">Order Book Depth</h2>
@@ -310,9 +310,9 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
               </div>
             } @else if (showDepthChart()) {
               @defer (on viewport) {
-                <app-echart-panel data-testid="depth" [option]="depthChartOption()" [height]="255" />
+                <app-echart-panel [option]="depthChartOption()" [height]="255" />
               } @placeholder {
-                <div data-testid="depth" style="height: 255px" aria-busy="true"></div>
+                <div style="height: 255px" aria-busy="true"></div>
               } @error {
                 <p role="status">Chart unavailable. Reload to try again.</p>
               }
