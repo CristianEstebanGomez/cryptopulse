@@ -225,6 +225,10 @@ export class CryptoApiService {
     return firstValueFrom(this.http.post<BacktestResponse>('/api/v1/backtests', req));
   }
 
+  async previewBacktest(req: BacktestRequest): Promise<BacktestResponse> {
+    return firstValueFrom(this.http.post<BacktestResponse>('/api/v1/backtests/sweep?view=single', req));
+  }
+
   async fetchBacktestHistory(): Promise<BacktestRunSummary[]> {
     return firstValueFrom(this.http.get<BacktestRunSummary[]>('/api/v1/backtests'));
   }

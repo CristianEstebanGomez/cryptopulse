@@ -88,18 +88,19 @@ public class BacktestController {
             Authentication authentication
     ) {
         String username = AuthUtils.resolveUsername(authentication);
-        BacktestRequestPayload payload = new BacktestRequestPayload(
-                req.pair(),
-                req.timeframe(),
-                req.strategy(),
-                req.initialCash(),
-                req.commissionBps(),
-                req.fastWindow(),
-                req.slowWindow(),
-                req.rsiOversold(),
-                req.rsiOverbought(),
-                req.mode() != null ? req.mode() : "hybrid"
+        return backtestService.executeAndPersist(username, payload(req, req.mode() != null ? req.mode() : "hybrid"));
+    }
+
+    // Public edge keeps read-only calculations on the sweep path.
+    @PostMapping(path = "/sweep", params = "view=single")
+    public BacktestResponse preview(@Valid @RequestBody RunBacktestRequest req) {
+        return backtestService.preview(payload(req, "replay"));
+    }
+
+    private static BacktestRequestPayload payload(RunBacktestRequest req, String mode) {
+        return new BacktestRequestPayload(
+                req.pair(), req.timeframe(), req.strategy(), req.initialCash(), req.commissionBps(),
+                req.fastWindow(), req.slowWindow(), req.rsiOversold(), req.rsiOverbought(), mode
         );
-        return backtestService.executeAndPersist(username, payload);
     }
 }

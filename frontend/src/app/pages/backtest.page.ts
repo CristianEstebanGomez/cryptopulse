@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { DecimalPipe, NgClass } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -171,8 +172,14 @@ import { EchartPanelComponent } from '../shared/echart-panel.component';
             [disabled]="running() || form.invalid || !!windowError()"
             class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold transition-colors"
           >
-            {{ running() ? 'Running Vectorized Backtest...' : 'Run Backtest' }}
+            {{ running() ? 'Running backtest…' : 'Run Backtest' }}
           </button>
+          <p class="text-xs text-slate-400">Run on recorded candles. Reviewer access is required to save runs.</p>
+          <button type="button" class="min-h-10 rounded border border-slate-700 px-3 text-xs text-slate-200"
+            [disabled]="running() || form.invalid || !!windowError()" (click)="execute(true)">Run and save</button>
+          @if (reviewAccessRequired()) {
+            <a href="/_preview/login" class="block text-xs underline text-sky-300">Sign in as reviewer to save</a>
+          }
         </div>
 
         @if (history().length > 0) {
@@ -503,7 +510,9 @@ export class BacktestPageComponent implements OnInit {
     }
   }
 
-  async execute(): Promise<void> {
+  readonly reviewAccessRequired = signal(false);
+
+  async execute(save = false): Promise<void> {
     if (this.form.invalid || this.windowError()) {
       return;
     }
@@ -511,14 +520,18 @@ export class BacktestPageComponent implements OnInit {
     this.errorMessage.set(null);
     try {
       const val = this.form.getRawValue();
-      const res = await this.api.runBacktest({
-        ...val,
-        mode: this.api.mode(),
-      });
+      this.reviewAccessRequired.set(false);
+      const request = { ...val, mode: this.api.mode() };
+      const res = save ? await this.api.runBacktest(request) : await this.api.previewBacktest(request);
       this.result.set(res);
-      this.history.set(await this.api.fetchBacktestHistory());
+      if (save) this.history.set(await this.api.fetchBacktestHistory());
     } catch (err) {
-      this.errorMessage.set(err instanceof Error ? err.message : 'Backtest execution failed');
+      if (save && err instanceof HttpErrorResponse && err.status === 401 &&
+          err.error?.error === 'review_access_required') {
+        this.reviewAccessRequired.set(true);
+      } else {
+        this.errorMessage.set(err instanceof Error ? err.message : 'Backtest execution failed');
+      }
     } finally {
       this.running.set(false);
     }

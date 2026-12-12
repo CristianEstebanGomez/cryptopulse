@@ -99,7 +99,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
 
     const backtestResponsePromise = page.waitForResponse(
       (res) =>
-        res.url().endsWith('/api/v1/backtests') &&
+        res.url().includes('/api/v1/backtests/sweep?view=single') &&
         res.request().method() === 'POST' &&
         res.status() === 200,
     );

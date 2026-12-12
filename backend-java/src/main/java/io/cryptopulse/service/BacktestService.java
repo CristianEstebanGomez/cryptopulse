@@ -23,6 +23,10 @@ public class BacktestService {
         this.runRepository = runRepository;
     }
 
+    public BacktestResponse preview(BacktestRequestPayload payload) {
+        return engineClient.runBacktest(payload);
+    }
+
     @Transactional
     public BacktestResponse executeAndPersist(String username, BacktestRequestPayload payload) {
         String resolvedUser = (username == null || username.isBlank()) ? PortfolioService.DEMO_USER : username;
