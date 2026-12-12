@@ -39,7 +39,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await page.getByRole('button', { name: 'RSI (14)' }).click();
 
     // Switch pair & replay mode
-    await page.getByRole('button', { name: 'replay', exact: true }).click();
+    await page.getByRole('button', { name: 'Replay', exact: true }).click();
     await expect(page.getByText(/\(replay\)/).first()).toBeVisible({ timeout: 15000 });
     await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
     const step = page.getByRole('button', { name: /\+1 Bar/ });
@@ -143,7 +143,7 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
       expect(overflow, `Horizontal overflow detected on ${route}`).toBe(false);
     }
     await page.goto('/terminal');
-    await page.getByRole('button', { name: 'replay', exact: true }).click();
+    await page.getByRole('button', { name: 'Replay', exact: true }).click();
     await expect(page.locator('app-candlestick-chart canvas').first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText(/Mid [\d,.]+/).first()).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('BINANCE').first()).toBeVisible({ timeout: 15000 });
