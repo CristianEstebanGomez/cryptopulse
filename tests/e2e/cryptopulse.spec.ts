@@ -10,6 +10,11 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     });
 
     await page.setViewportSize({ width: 1440, height: 900 });
+    const initialData: string[] = [];
+    page.on('request', request => {
+      const path = new URL(request.url()).pathname;
+      if (path === '/api/v1/markets' || path === '/api/v1/markets/candles') initialData.push(path);
+    });
     await page.goto('/terminal');
 
     await expect(page.getByText('CryptoPulse')).toBeVisible();
@@ -20,6 +25,8 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
     await expect(page.getByRole('heading', { name: 'Recent Executed Orders' })).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Multi-Market Decision Scanner' })).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('heading', { name: 'Crypto News & Sentiment' })).toBeVisible({ timeout: 15000 });
+
+    expect([...initialData].sort()).toEqual(['/api/v1/markets', '/api/v1/markets/candles']);
 
     // Switch Order Book exchange to Binance and back to Kraken
     const binanceOrderBookResp = page.waitForResponse(

@@ -744,7 +744,6 @@ export class TerminalPageComponent implements OnInit {
   private loadVersion = 0;
   private replayStepPending = false;
   private replayTimer: ReturnType<typeof setInterval> | null = null;
-  private initialized = false;
   private fullReplayBuffer: CandlePoint[] = [];
 
   readonly chartPairs = ['BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'BTC/EUR'];
@@ -876,11 +875,8 @@ export class TerminalPageComponent implements OnInit {
   constructor() {
     effect(() => {
       this.api.mode();
-      if (this.initialized) {
-        untracked(() => {
-          void this.loadAll();
-        });
-      }
+      // Run once on entry and again only when the market mode changes.
+      untracked(() => void this.loadAll());
     });
 
     this.destroyRef.onDestroy(() => {
@@ -890,9 +886,7 @@ export class TerminalPageComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.initialized = true;
     this.api.connectLiveStream();
-    void this.loadAll();
   }
 
   readonly isLiveQuote = (quote: ExchangeComparisonResponse['quotes'][number]): boolean => quote.data_source === 'live';
