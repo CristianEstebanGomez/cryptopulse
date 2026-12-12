@@ -1,6 +1,8 @@
 # CryptoPulse — Crypto Market Intelligence & Backtesting Terminal
 
-[Try the interactive portfolio](https://cryptopulse.34-175-61-238.sslip.io/) · [Reviewer sign-in for AI and restricted features](https://cryptopulse.34-175-61-238.sslip.io/_preview/login).
+**[Open the live app ↗](https://cryptopulse.34-175-61-238.sslip.io/terminal)**
+
+Open the app and try its AI assistant without an account. [Reviewer sign-in](https://cryptopulse.34-175-61-238.sslip.io/_preview/login) is available for restricted features.
 
 Compare crypto market prices and liquidity, then test a strategy over recorded market data.
 
