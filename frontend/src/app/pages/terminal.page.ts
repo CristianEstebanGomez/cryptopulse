@@ -152,6 +152,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                   <button
                     type="button"
                     (click)="toggleAutoReplay()"
+                    [disabled]="loading() || !visibleCandles().length"
                     class="desk-control font-mono-num"
                     [attr.aria-pressed]="autoReplaying()"
                   >
@@ -160,6 +161,7 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                   <button
                     type="button"
                     (click)="stepReplay()"
+                    [disabled]="loading() || !visibleCandles().length"
                     class="desk-control font-mono-num"
                   >
                     +1 Bar ({{ replayIndex() }})
