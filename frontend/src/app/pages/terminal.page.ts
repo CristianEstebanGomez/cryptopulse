@@ -249,7 +249,13 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 MACD: <strong class="text-slate-100">{{ latestMacd() }}</strong>
               </span>
             </div>
-            <app-echart-panel [option]="oscillatorOption()" [height]="200" />
+            @defer (on viewport) {
+              <app-echart-panel data-testid="oscillator" [option]="oscillatorOption()" [height]="200" />
+            } @placeholder {
+              <div data-testid="oscillator" style="height: 200px" aria-busy="true"></div>
+            } @error {
+              <p role="status">Chart unavailable. Reload to try again.</p>
+            }
           </div>
 
           <section #copilotRegion tabindex="-1" class="desk-copilot">
@@ -303,7 +309,13 @@ import { QuantCopilotComponent } from '../shared/quant-copilot.component';
                 }
               </div>
             } @else if (showDepthChart()) {
-              <app-echart-panel [option]="depthChartOption()" [height]="255" />
+              @defer (on viewport) {
+                <app-echart-panel data-testid="depth" [option]="depthChartOption()" [height]="255" />
+              } @placeholder {
+                <div data-testid="depth" style="height: 255px" aria-busy="true"></div>
+              } @error {
+                <p role="status">Chart unavailable. Reload to try again.</p>
+              }
             } @else if (orderBook(); as ob) {
               <div class="grid grid-cols-3 text-[11px] text-slate-400 pb-1 border-b border-slate-800 font-mono-num">
                 <span>Price</span>

@@ -31,11 +31,15 @@ test.describe('CryptoPulse Full E2E & Responsive Verification', () => {
 
     // Toggle Order Book Depth Curve
     await page.getByRole('button', { name: 'Depth Curve' }).click();
+    await page.getByTestId('depth').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('depth').locator('canvas')).toBeVisible({ timeout: 15000 });
     await expect(page.getByRole('button', { name: 'Ladder' })).toBeVisible();
     await page.getByRole('button', { name: 'Ladder' }).click();
 
     // Switch oscillator to MACD and back to RSI
     await page.getByRole('button', { name: 'MACD' }).click();
+    await page.getByTestId('oscillator').scrollIntoViewIfNeeded();
+    await expect(page.getByTestId('oscillator').locator('canvas')).toBeVisible({ timeout: 15000 });
     await page.getByRole('button', { name: 'RSI (14)' }).click();
 
     // Switch pair & replay mode

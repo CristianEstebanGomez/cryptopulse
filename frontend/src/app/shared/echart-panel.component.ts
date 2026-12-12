@@ -9,7 +9,13 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import * as echarts from 'echarts';
+import type { EChartsOption } from 'echarts';
+import { init, use, type ECharts } from 'echarts/core';
+import { LineChart } from 'echarts/charts';
+import { GridComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+
+use([LineChart, GridComponent, TooltipComponent, CanvasRenderer]);
 
 @Component({
   selector: 'app-echart-panel',
@@ -20,17 +26,17 @@ import * as echarts from 'echarts';
   `,
 })
 export class EchartPanelComponent {
-  readonly option = input.required<echarts.EChartsOption>();
+  readonly option = input.required<EChartsOption>();
   readonly height = input<number>(240);
 
   private readonly host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   private readonly destroyRef = inject(DestroyRef);
-  private instance: echarts.ECharts | null = null;
+  private instance: ECharts | null = null;
 
   constructor() {
     afterNextRender(() => {
       const el = this.host().nativeElement;
-      const chart = echarts.init(el, undefined, { renderer: 'canvas' });
+      const chart = init(el, undefined, { renderer: 'canvas' });
       this.instance = chart;
       chart.setOption(this.option(), true);
 
