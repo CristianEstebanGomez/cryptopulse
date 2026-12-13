@@ -1,14 +1,22 @@
-# CryptoPulse — Crypto Market Intelligence & Backtesting Terminal
+# CryptoPulse · Market charts and strategy backtesting
 
-**[Open the live app ↗](https://cryptopulse.34-175-61-238.sslip.io/terminal)**
+**[Open CryptoPulse ↗](https://cryptopulse.34-175-61-238.sslip.io/terminal)** · [Mobile view](docs/screenshots/phone.jpg) · [Architecture](#architecture) · [Run locally](#quickstart-docker-compose) · [Deployment](docs/release.md)
 
-Open the app and try its AI assistant without an account. [Reviewer sign-in](https://cryptopulse.34-175-61-238.sslip.io/_preview/login) is available for restricted features.
+[![CI on main](https://github.com/CristianEstebanGomez/cryptopulse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/CristianEstebanGomez/cryptopulse/actions/workflows/ci.yml) [![MIT license](https://img.shields.io/badge/license-MIT-245650)](LICENSE)
 
-Compare crypto market prices and liquidity, then test a strategy over recorded market data.
+Explore live crypto markets, replay candles and test a trading strategy against historical data with Angular, Spring Boot and Python.
 
-## What to try
+[![BTC candlesticks, market depth and recent trades](docs/screenshots/overview.jpg)](https://cryptopulse.34-175-61-238.sslip.io/terminal)
 
-Pick a pair, mark a reference level on the chart, or open historical replay and advance one candle at a time. **Explain this chart** asks the Copilot about the last 20 displayed candles, including their time range and OHLC. Use Backtest Lab to test a strategy on historical data without signing in. Reviewer access is required to persist runs.
+## How would a moving-average strategy have performed on the last 300 recorded candles?
+
+[Run a backtest](https://cryptopulse.34-175-61-238.sslip.io/backtest) with the default settings. Compare the equity curve with the starting capital. Switch to **Market Terminal** to inspect live prices, mark a level and step through a replay.
+
+**Data boundary.** Check the source label for each pair. The terminal can switch from exchange prices to recorded candles. Backtests simulate trades and never send orders. Saving a run requires reviewer access.
+
+The public walkthrough needs no account. [Reviewer sign-in](https://cryptopulse.34-175-61-238.sslip.io/_preview/login) unlocks restricted features. External AI responses depend on provider availability and quota.
+
+**Explain this chart** asks the Copilot about the last 20 displayed candles, including their time range and OHLC.
 
 Live quotes come from public exchange APIs. Historical candles come from recorded market data. The historical trade tape is estimated from candles, and historical cross-exchange quotes are reference values only. Unverified derivatives figures are excluded from the terminal and Copilot.
 
@@ -25,7 +33,7 @@ Live quotes come from public exchange APIs. Historical candles come from recorde
 ```mermaid
 flowchart LR
     UI["Angular 21 Terminal\nSignals · Lightweight Charts v5 · ECharts · Apollo"]
-    GW["Spring Boot 4.1 (Java 21)\nREST · GraphQL + BatchMapping · Demo JWT · WS · Resilience4j"]
+    GW["Spring Boot 4.1 (Java 21)\nREST · GraphQL + BatchMapping · JWT · WS · Resilience4j"]
     PY["FastAPI Engine (Python 3.12)\nCCXT · Kraken/Binance WS · backtesting.py · ta · Scikit-learn"]
     DB[("TimescaleDB / PostgreSQL")]
     RD[("Redis Cache & Streams")]
@@ -53,7 +61,7 @@ See [Architecture & ADRs](docs/architecture.md), [Functional Spec](docs/SPEC.md)
 - **Derivatives Telemetry**: Funding rate and open interest panels with transparent live/replay source badges.
 - **Strategy Backtesting Lab & Sweep**: Vectorized backtesting via `backtesting.py` + `ta` (`sma_cross`, `rsi_mean_reversion`, `bollinger_breakout`) with 8-config deterministic parameter sweeps, Sharpe, Sortino, Max Drawdown, Win Rate, equity curve, and trade log.
 - **AI Quant Copilot (`OpenRouter :free` + BYOK)**: Grounded tool-calling analyst over Python market snapshots, RSS news, multi-market scanner, anomalies, order book depth, and backtest sweeps (`openrouter/free` with `:free`-only safety guard, Redis caching/quotas, optional in-memory BYOK key, and zero-key deterministic quant fallback).
-- **Portfolio, Alert Watchdog & Webhooks**: 1-Click Demo JWT authentication (real Spring Security validation on REST & GraphQL mutations), ownership checks, unrealized P&L tracking, scheduled `ABOVE`/`BELOW` watchdog evaluation, and SSRF-guarded Discord/Slack/generic webhook delivery history.
+- **Portfolio, Alert Watchdog & Webhooks**: JWT authentication (real Spring Security validation on REST & GraphQL mutations), ownership checks, unrealized P&L tracking, scheduled `ABOVE`/`BELOW` watchdog evaluation, and SSRF-guarded Discord/Slack/generic webhook delivery history.
 - **Abuse & Overload Protection**: Edge Nginx + Redis-backed Spring Boot IP rate limiting (`429 Retry-After`, `15–45/min` on compute/writes, `3000/min` read burst), Python concurrency semaphores on sweeps/backtests, WebSocket session caps, DB retention caps, non-root containers, and strict memory/PID limits.
 - **Anomaly Detection**: Scikit-learn `IsolationForest` + rolling Z-score detection for abnormal volume/volatility spikes.
 - **Deterministic Offline Replay**: Recorded real market sessions stored in Parquet so all features, tests, and benchmarks run reproducibly even offline or under exchange rate/geo limits.
@@ -74,15 +82,15 @@ docker compose --profile obs up -d
 docker compose --profile streaming up -d
 ```
 
-### €0 / Month Public Production Deployment (Oracle ARM64 + Caddy HTTPS / Cloudflare Tunnel)
+### Deploy with Caddy HTTPS
 
-Use [`docker-compose.prod.yml`](docker-compose.prod.yml) to lock internal ports, enable multi-arch `postgres:16-alpine` for Oracle Cloud Always Free ARM64, and terminate automatic HTTPS via [`infra/caddy/Caddyfile`](infra/caddy/Caddyfile):
+Use [`docker-compose.prod.yml`](docker-compose.prod.yml) to lock internal ports, enable multi-arch `postgres:16-alpine`, and terminate automatic HTTPS via [`infra/caddy/Caddyfile`](infra/caddy/Caddyfile):
 
 ```bash
 docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
 ```
 
-See the step-by-step guide in [Zero-Cost Production Deployment](docs/deploy-free.md).
+See the step-by-step guide in [Alternative hosting guide](docs/deploy-free.md).
 
 Endpoints once running:
 - **Frontend Terminal:** `http://localhost:4200`
@@ -92,7 +100,7 @@ Endpoints once running:
 
 ---
 
-## Verified Screenshots
+## Feature gallery
 
 - Terminal: [`docs/screenshots/terminal.png`](docs/screenshots/terminal.png)
 - Backtesting Lab: [`docs/screenshots/backtest.png`](docs/screenshots/backtest.png)
