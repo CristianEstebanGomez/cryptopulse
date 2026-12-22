@@ -31,22 +31,21 @@ Live quotes come from public exchange APIs. Historical candles come from recorde
 ## Architecture
 
 ```mermaid
-flowchart LR
-    UI["Angular 21 Terminal\nSignals · Lightweight Charts v5 · ECharts · Apollo"]
-    GW["Spring Boot 4.1 (Java 21)\nREST · GraphQL + BatchMapping · JWT · WS · Resilience4j"]
-    PY["FastAPI Engine (Python 3.12)\nCCXT · Kraken/Binance WS · backtesting.py · ta · Scikit-learn"]
-    DB[("TimescaleDB / PostgreSQL")]
-    RD[("Redis Cache & Streams")]
-    LGTM["Grafana OTel LGTM / Grafana Cloud"]
-
-    UI <-->|"REST / GraphQL / WS"| GW
-    GW <-->|"HTTP + Circuit Breaker"| PY
-    GW <--> DB
-    GW <--> RD
-    PY <--> RD
-    GW -.->|"OTLP / Prometheus"| LGTM
-    PY -.->|"OTLP / Prometheus"| LGTM
+flowchart TD
+    UI["Angular · Market terminal"] -->|REST and GraphQL| API["Spring Boot"]
+    API -->|WebSocket updates| UI
+    API --> DB[("PostgreSQL · TimescaleDB")]
+    API -->|HTTP| PY["FastAPI"]
+    PY --> M["Market data service"]
+    M -->|Cached quotes| R[("Redis · 30 s TTL")]
+    M -->|Missing pairs| C["CCXT · Kraken then Binance"]
+    M -->|No live quote| H[("Recorded snapshots")]
+    PY --> B["FractionalBacktest"]
+    B --> P[("Historical candles")]
+    PY -->|Chart context| AI["AI provider"]
 ```
+
+**Why a price can repeat.** The [WebSocket broadcaster](backend-java/src/main/java/io/cryptopulse/ws/MarketWebSocketHandler.java) waits three seconds between runs. The [market service](engine-python/app/services/market_data.py) can reuse quotes for 30 seconds. A new message may therefore contain the same price. The [backtest engine](engine-python/app/services/backtest_service.py) uses recorded candles independently of that feed.
 
 See [Architecture & ADRs](docs/architecture.md), [Functional Spec](docs/SPEC.md), [Security & Reliability Policy](SECURITY.md), and [Open Source Licenses](docs/LICENSES.md).
 
